@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculateur de flèche — RDM</title>
+<meta name="robots" content="noindex">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f5f3ef; --surface: #fff; --surface2: #f0ede8;
+      --border: #d8d4cc; --border2: #c5c0b8;
+      --text: #1a1917; --text2: #6b6760; --text3: #9c9890;
+      --accent: #1a3faa; --accent-dark: #122d80; --accent-light: #e6ebf8;
+      --green: #1a7a4a; --green-light: #e3f5ec;
+      --amber: #b86a10; --amber-light: #fdf0e0;
+      --red: #b03030; --red-light: #faeaea;
+      --steel: #2d4a6e; --steel-light: #e6edf5;
+    }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 2rem 1rem; }
+    .app { max-width: 900px; margin: 0 auto; }
+
+    header { margin-bottom: 2.5rem; display: flex; align-items: flex-start; gap: 1.25rem; }
+    .header-icon { width: 48px; height: 48px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+    .header-icon svg { width: 26px; height: 26px; }
+    .h1 { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+    .subtitle { font-size: 0.875rem; color: var(--text2); margin-top: 4px; }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.25rem; }
+    .card-title { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text2); margin-bottom: 1.1rem; display: flex; align-items: center; gap: 6px; }
+    .card-title::before { content: ''; width: 3px; height: 14px; background: var(--accent); border-radius: 2px; display: inline-block; }
+
+    /* Grilles */
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media(max-width:640px){ .grid3,.grid2 { grid-template-columns: 1fr; } }
+
+    /* Champs */
+    .field { margin-bottom: 0; }
+    label { display: block; font-size: 0.8rem; color: var(--text2); margin-bottom: 5px; font-weight: 500; }
+    .label-unit { font-weight: 400; color: var(--text3); font-size: 0.75rem; margin-left: 4px; }
+    input[type="number"], select {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.875rem; color: var(--text);
+      background: var(--bg); transition: border-color 0.15s; outline: none; appearance: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); background: var(--surface); }
+
+    /* Sélecteurs visuels */
+    .choice-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .choice-btn {
+      flex: 1; min-width: 100px; padding: 10px 8px; border: 1px solid var(--border2);
+      border-radius: 10px; background: var(--bg); cursor: pointer; text-align: center;
+      transition: all 0.15s; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 0.8rem;
+      color: var(--text2); line-height: 1.3;
+    }
+    .choice-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+    .choice-btn.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent); font-weight: 600; }
+    .choice-btn svg { display: block; margin: 0 auto 5px; }
+    .choice-btn .cb-label { font-size: 0.72rem; margin-top: 3px; color: inherit; }
+
+    /* Schéma SVG poutre */
+    .schema-wrap { background: var(--surface2); border-radius: 10px; padding: 1rem; margin-bottom: 1.25rem; text-align: center; }
+
+    /* Inputs profil */
+    .profile-inputs { display: none; }
+    .profile-inputs.active { display: grid; }
+
+    /* Bouton calc */
+    .btn-calc { width: 100%; padding: 14px; font-size: 1rem; font-weight: 600; background: var(--accent); color: #fff; border: none; border-radius: 10px; cursor: pointer; transition: all 0.15s; letter-spacing: -0.01em; margin-bottom: 1.5rem; }
+    .btn-calc:hover { background: var(--accent-dark); transform: translateY(-1px); }
+    .btn-calc:active { transform: translateY(0); }
+
+    /* Résultats */
+    .results { display: none; }
+    .results.visible { display: block; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1.25rem; }
+    @media(max-width:500px){ .stats-grid { grid-template-columns: 1fr 1fr; } }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; }
+    .stat-card.hl { background: var(--accent); border-color: var(--accent); }
+    .stat-card.hl .sv { color: #fff; }
+    .stat-card.hl .sl { color: rgba(255,255,255,0.75); }
+    .stat-card.ok { background: var(--green-light); border-color: #90d0aa; }
+    .stat-card.ok .sv { color: var(--green); }
+    .stat-card.warn { background: var(--amber-light); border-color: #e8c080; }
+    .stat-card.warn .sv { color: var(--amber); }
+    .stat-card.danger { background: var(--red-light); border-color: #e0a0a0; }
+    .stat-card.danger .sv { color: var(--red); }
+    .sv { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1; color: var(--text); font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+    .sl { font-size: 0.72rem; color: var(--text2); margin-top: 4px; }
+
+    /* Courbe de déformation */
+    .beam-viz { background: var(--surface2); border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+    .beam-svg { width: 100%; height: 135px; display: block; }
+
+    /* Tableau formules */
+    .formula-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .formula-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .formula-table td:first-child { color: var(--text2); font-size: 0.75rem; font-weight: 500; white-space: nowrap; width: 140px; }
+    .formula-table td:last-child { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.8rem; }
+    .formula-table tr:last-child td { border-bottom: none; }
+
+    .alert { padding: 12px 16px; border-radius: 10px; font-size: 0.85rem; margin-bottom: 1rem; border: 1px solid transparent; }
+    .alert-warn { background: var(--amber-light); border-color: #e8c080; color: var(--amber); }
+    .alert-danger { background: var(--red-light); border-color: #e0a0a0; color: var(--red); }
+
+    .sep { display: flex; align-items: center; gap: 10px; margin: 1rem 0; }
+    .sep::before, .sep::after { content:''; flex:1; height:1px; background: var(--border); }
+    .sep span { font-size: 0.72rem; color: var(--text3); white-space: nowrap; }
+
+    footer { text-align: center; margin-top: 3rem; font-size: 0.8rem; color: var(--text2); }
+
+    /* Matériau custom */
+    #e-custom-row { display: none; }
+    label.check { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--text); cursor: pointer; margin: 0; padding: 9px 0; }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+    .btn-pdf { width: 100%; padding: 12px; font-size: 0.95rem; font-weight: 600; background: var(--surface); color: var(--accent); border: 1px solid var(--accent); border-radius: 10px; cursor: pointer; margin-bottom: 1.25rem; }
+    .btn-pdf:hover:not(:disabled) { background: var(--accent-light); }
+    .btn-pdf:disabled { opacity: .5; cursor: not-allowed; }
+    .print-only { display: none; }
+    @media print {
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: #fff; padding: 0; min-height: 0; }
+      .app > .card, .btn-pdf { display: none !important; }
+      .print-only { display: block; margin-bottom: 1rem; font-size: 0.9rem; }
+      header { margin-bottom: 1rem; }
+      .card, .stat-card, .alert { break-inside: avoid; }
+      footer { margin-top: 1rem; }
+    }
+    .alert-info { background: var(--steel-light); border-color: #b8c9dc; color: var(--steel); line-height: 1.45; }
+    .alert a { color: inherit; text-decoration: underline; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+
+
+<div class="app">
+
+  <header>
+    <div class="header-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+        <path d="M2 12 Q12 5 22 12"></path><line x1="2" y1="16" x2="22" y2="16"></line>
+        <line x1="2" y1="12" x2="2" y2="16"></line><line x1="22" y1="12" x2="22" y2="16"></line>
+        <line x1="12" y1="6" x2="12" y2="16"></line>
+      </svg>
+    </div>
+    <div>
+      <div class="h1">Calculateur de flèche</div>
+      <p class="subtitle">RDM — charge ponctuelle ou répartie · 3 conditions d'appui · tubes, ronds, plats, IPE / HEA</p>
+    </div>
+  </header>
+
+  <div id="print-meta" class="print-only"></div>
+
+  <div class="alert alert-info" role="note"><strong>Outil indicatif.</strong> Estimation par les formules classiques de RDM (poutre homogène à section constante, domaine élastique). Poids propre, effort tranchant, congés des profilés et charges dynamiques ne sont pas pris en compte. Ne remplace ni une note de calcul ni la vérification par un professionnel qualifié ; l'utilisateur reste seul responsable de l'usage des résultats. <a href="https://nord-prototypage.fr/conditions-generales-de-vente/" target="_top" rel="noopener">Voir nos conditions générales de vente</a>.</div>
+
+  <!-- 1. Conditions d'appui -->
+  <div class="card">
+    <div class="card-title">Conditions d'appui</div>
+    <div class="choice-group" id="appui-group">
+
+      <button class="choice-btn active" data-appui="biappui" onclick="setAppui(this)">
+        <svg width="80" height="36" viewBox="0 0 80 36">
+          <line x1="4" y1="14" x2="76" y2="14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
+          <path d="M28 14 Q40 28 52 14" fill="none" stroke="#1a3faa" stroke-width="1.5" stroke-dasharray="3,2"></path>
+          <polygon points="4,14 0,22 8,22" fill="currentColor"></polygon>
+          <polygon points="76,14 72,22 80,22" fill="currentColor"></polygon>
+          <line x1="0" y1="22" x2="8" y2="22" stroke="currentColor" stroke-width="1.5"></line>
+          <line x1="72" y1="22" x2="80" y2="22" stroke="currentColor" stroke-width="1.5"></line>
+          <line x1="40" y1="14" x2="40" y2="6" stroke="#1a3faa" stroke-width="1.5"></line>
+          <polygon points="40,14 37,8 43,8" fill="#1a3faa"></polygon>
+        </svg>
+        Bi-appui simple
+        <div class="cb-label">charge au centre</div>
+      </button>
+
+      <button class="choice-btn" data-appui="console" onclick="setAppui(this)">
+        <svg width="80" height="36" viewBox="0 0 80 36">
+          <rect x="0" y="8" width="10" height="20" fill="currentColor" rx="2"></rect>
+          <line x1="10" y1="14" x2="76" y2="14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
+          <path d="M10 14 Q43 14 76 30" fill="none" stroke="#1a3faa" stroke-width="1.5" stroke-dasharray="3,2"></path>
+          <line x1="76" y1="14" x2="76" y2="6" stroke="#1a3faa" stroke-width="1.5"></line>
+          <polygon points="76,14 73,8 79,8" fill="#1a3faa"></polygon>
+        </svg>
+        Console
+        <div class="cb-label">encastré — libre</div>
+      </button>
+
+      <button class="choice-btn" data-appui="encastre" onclick="setAppui(this)">
+        <svg width="80" height="36" viewBox="0 0 80 36">
+          <rect x="0" y="8" width="10" height="20" fill="currentColor" rx="2"></rect>
+          <rect x="70" y="8" width="10" height="20" fill="currentColor" rx="2"></rect>
+          <line x1="10" y1="14" x2="70" y2="14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
+          <path d="M28 14 Q40 26 52 14" fill="none" stroke="#1a3faa" stroke-width="1.5" stroke-dasharray="3,2"></path>
+          <line x1="40" y1="14" x2="40" y2="6" stroke="#1a3faa" stroke-width="1.5"></line>
+          <polygon points="40,14 37,8 43,8" fill="#1a3faa"></polygon>
+        </svg>
+        Encastré–encastré
+        <div class="cb-label">charge au centre</div>
+      </button>
+
+    </div>
+  </div>
+
+  <!-- 2. Profil -->
+  <div class="card">
+    <div class="card-title">Type de profil</div>
+    <div class="choice-group" id="profil-group" style="margin-bottom:1.25rem;">
+
+      <button class="choice-btn active" data-profil="tube_carre" onclick="setProfil(this)">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="4" width="24" height="24" rx="1"></rect>
+          <rect x="10" y="10" width="12" height="12" rx="1"></rect>
+        </svg>
+        Tube carré / rect.
+      </button>
+
+      <button class="choice-btn" data-profil="tube_rond" onclick="setProfil(this)">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="16" cy="16" r="12"></circle>
+          <circle cx="16" cy="16" r="7"></circle>
+        </svg>
+        Tube rond
+      </button>
+
+      <button class="choice-btn" data-profil="rond_plein" onclick="setProfil(this)">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="16" cy="16" r="12" fill="currentColor" opacity=".15"></circle>
+          <circle cx="16" cy="16" r="12"></circle>
+        </svg>
+        Rond plein
+      </button>
+
+      <button class="choice-btn" data-profil="plat" onclick="setProfil(this)">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="10" width="24" height="12" rx="1" fill="currentColor" opacity=".15"></rect>
+          <rect x="4" y="10" width="24" height="12" rx="1"></rect>
+        </svg>
+        Plat / lame
+      </button>
+
+      <button class="choice-btn" data-profil="ipe" onclick="setProfil(this)">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="8" y1="4" x2="24" y2="4"></line><line x1="8" y1="28" x2="24" y2="28"></line>
+          <line x1="16" y1="4" x2="16" y2="28"></line>
+        </svg>
+        IPE / HEA
+      </button>
+
+    </div>
+
+    <!-- Dimensions selon profil -->
+    <div id="inputs-tube_carre" class="profile-inputs active grid2">
+      <div class="field"><label>Largeur extérieure B <span class="label-unit">mm</span></label><input type="number" id="tc_B" value="50" min="1" step="1"></div>
+      <div class="field"><label>Hauteur H (sens de la charge) <span class="label-unit">mm</span></label><input type="number" id="tc_H" value="50" min="1" step="1"></div>
+      <div class="field"><label>Épaisseur de paroi e <span class="label-unit">mm</span></label><input type="number" id="tc_e" value="3" min="0.1" step="0.1"></div>
+      <div style="display:flex;align-items:flex-end;padding-bottom:2px;">
+        <span style="font-size:0.75rem;color:var(--text3);">I = (BH³ − b·h³) / 12</span>
+      </div>
+    </div>
+
+    <div id="inputs-tube_rond" class="profile-inputs grid2">
+      <div class="field"><label>Diamètre extérieur D <span class="label-unit">mm</span></label><input type="number" id="tr_D" value="42.4" min="1" step="0.1"></div>
+      <div class="field"><label>Épaisseur de paroi e <span class="label-unit">mm</span></label><input type="number" id="tr_e" value="3" min="0.1" step="0.1"></div>
+      <div style="grid-column:1/-1"><span style="font-size:0.75rem;color:var(--text3);">I = π(D⁴ − d⁴) / 64</span></div>
+    </div>
+
+    <div id="inputs-rond_plein" class="profile-inputs" style="display:none">
+      <div class="field" style="max-width:220px;"><label>Diamètre D <span class="label-unit">mm</span></label><input type="number" id="rp_D" value="20" min="1" step="0.1"></div>
+      <div style="margin-top:6px;"><span style="font-size:0.75rem;color:var(--text3);">I = πD⁴ / 64</span></div>
+    </div>
+
+    <div id="inputs-plat" class="profile-inputs grid2">
+      <div class="field"><label>Largeur b <span class="label-unit">mm</span></label><input type="number" id="pl_b" value="50" min="1" step="1"></div>
+      <div class="field"><label>Hauteur h (sens de la charge) <span class="label-unit">mm</span></label><input type="number" id="pl_h" value="10" min="1" step="0.5"></div>
+      <div style="grid-column:1/-1"><span style="font-size:0.75rem;color:var(--text3);">I = b·h³ / 12</span></div>
+    </div>
+
+    <div id="inputs-ipe" class="profile-inputs grid3">
+      <div class="field" style="grid-column:1/-1"><label>Profilé normalisé</label><select id="ipe_ref"></select></div>
+      <div class="field"><label>Hauteur H <span class="label-unit">mm</span></label><input type="number" id="ipe_H" value="100" min="1" step="1"></div>
+      <div class="field"><label>Largeur semelle b <span class="label-unit">mm</span></label><input type="number" id="ipe_b" value="55" min="1" step="1"></div>
+      <div class="field"><label>Ép. âme tw <span class="label-unit">mm</span></label><input type="number" id="ipe_tw" value="4.1" min="0.1" step="0.1"></div>
+      <div class="field"><label>Ép. semelle tf <span class="label-unit">mm</span></label><input type="number" id="ipe_tf" value="5.7" min="0.1" step="0.1"></div>
+      <div style="grid-column:1/-1"><span style="font-size:0.75rem;color:var(--text2);">Profilé de la liste : I issu du catalogue (congés inclus). Cotes modifiées à la main : I = b·H³/12 − (b−tw)·(H−2tf)³/12 (congés ignorés).</span></div>
+    </div>
+
+  </div>
+
+  <!-- 3. Matériau + charge + longueur -->
+  <div class="card">
+    <div class="card-title">Matériau &amp; chargement</div>
+    <div class="grid3">
+      <div class="field">
+        <label>Matériau</label>
+        <select id="materiau" onchange="onMateriau()">
+          <option value="210000">Acier — E = 210 000 MPa</option>
+          <option value="70000">Aluminium — E = 70 000 MPa</option>
+          <option value="193000">Inox 316L — E = 193 000 MPa</option>
+          <option value="custom">Personnalisé…</option>
+        </select>
+      </div>
+      <div class="field" id="e-custom-row">
+        <label>Module E personnalisé <span class="label-unit">MPa</span></label>
+        <input type="number" id="e_custom" value="200000" min="1" step="1000">
+      </div>
+      <div class="field">
+        <label>Longueur de la poutre L <span class="label-unit">mm</span></label>
+        <input type="number" id="longueur" value="1000" min="1" step="1">
+      </div>
+      <div class="field">
+        <label><span id="charge-lbl">Charge ponctuelle F</span> <span class="label-unit">N</span></label>
+        <input type="number" id="charge" value="500" min="0" step="1">
+      </div>
+      <div class="field" id="pos-field">
+        <label>Position de l'effort a <span class="label-unit">mm depuis l'appui gauche / l'encastrement</span></label>
+        <input type="number" id="position" value="500" min="0" step="1">
+      </div>
+      <div class="field" style="display:flex;align-items:flex-end;">
+        <label class="check"><input type="checkbox" id="repartie"> Charge répartie uniforme</label>
+      </div>
+    </div>
+    <div style="margin-top:10px;">
+      <span style="font-size:0.75rem;color:var(--text3);">1 kg ≈ 9.81 N · 1 kN = 1000 N</span>
+    </div>
+  </div>
+
+
+
+  <!-- Résultats -->
+  <div class="results" id="results">
+
+    <div id="alert-zone"></div>
+
+    <!-- Visualisation déformée -->
+    <div class="card">
+      <div class="card-title">Déformée (vue schématique)</div>
+      <div class="beam-viz">
+        <svg class="beam-svg" id="beam-svg" viewBox="0 0 600 135" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid" id="stats-grid"></div>
+
+    <!-- Détail calcul -->
+    <div class="card">
+      <div class="card-title">Détail du calcul</div>
+      <table class="formula-table" id="formula-table"></table>
+    </div>
+
+    <button class="btn-pdf" id="btn-pdf" onclick="exportPDF()">Exporter en PDF</button>
+
+  </div>
+
+</div>
+
+<script>
+// ── État ──────────────────────────────────────────────────────────────────────
+let currentAppui  = 'biappui';
+let currentProfil = 'tube_carre';
+
+// ── Sélecteurs ────────────────────────────────────────────────────────────────
+function setAppui(btn) {
+  document.querySelectorAll('#appui-group .choice-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentAppui = btn.dataset.appui;
+  const Lp = num('longueur'); if (Lp > 0) $('position').value = currentAppui === 'console' ? Lp : Lp / 2;
+}
+
+function setProfil(btn) {
+  document.querySelectorAll('#profil-group .choice-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentProfil = btn.dataset.profil;
+  document.querySelectorAll('.profile-inputs').forEach(el => {
+    el.style.display = 'none'; el.classList.remove('active');
+  });
+  const target = document.getElementById('inputs-' + currentProfil);
+  if (target) { target.style.display = ''; target.classList.add('active'); }
+}
+
+function onMateriau() {
+  const val = document.getElementById('materiau').value;
+  document.getElementById('e-custom-row').style.display = val === 'custom' ? '' : 'none';
+}
+
+// ── Données profilés : [désignation, H, b, tw, tf, Iy catalogue cm⁴] ─────────
+const PROFILES = {
+  IPE: [[80,80,46,3.8,5.2,80.1],[100,100,55,4.1,5.7,171],[120,120,64,4.4,6.3,318],[140,140,73,4.7,6.9,541],[160,160,82,5,7.4,869],[180,180,91,5.3,8,1317],[200,200,100,5.6,8.5,1943],[220,220,110,5.9,9.2,2772],[240,240,120,6.2,9.8,3892],[270,270,135,6.6,10.2,5790],[300,300,150,7.1,10.7,8356],[330,330,160,7.5,11.5,11770],[360,360,170,8,12.7,16270],[400,400,180,8.6,13.5,23130],[450,450,190,9.4,14.6,33740],[500,500,200,10.2,16,48200]],
+  HEA: [[100,96,100,5,8,349],[120,114,120,5,8,606],[140,133,140,5.5,8.5,1033],[160,152,160,6,9,1673],[180,171,180,6,9.5,2510],[200,190,200,6.5,10,3692],[220,210,220,7,11,5410],[240,230,240,7.5,12,7763],[260,250,260,7.5,12.5,10450],[280,270,280,8,13,13670],[300,290,300,8.5,14,18260]]
+};
+const IPE_FIELDS = ['ipe_H','ipe_b','ipe_tw','ipe_tf'];
+const $ = id => document.getElementById(id);
+const num = id => parseFloat($(id).value);
+
+function initProfiles() {
+  $('ipe_ref').innerHTML = '<option value="">Saisie manuelle des cotes</option>' +
+    Object.keys(PROFILES).map(k => '<optgroup label="' + k + '">' +
+      PROFILES[k].map((p, i) => '<option value="' + k + ':' + i + '">' + k + ' ' + p[0] + '</option>').join('') + '</optgroup>').join('');
+  $('ipe_ref').value = 'IPE:1';
+  applyRef();
+}
+function applyRef() {
+  const r = $('ipe_ref').value; if (!r) return;
+  const [k, i] = r.split(':'), p = PROFILES[k][i];
+  IPE_FIELDS.forEach((id, j) => { $(id).value = p[j + 1]; });
+}
+
+// ── Moment d'inertie (mm⁴) et fibre extrême yMax (mm) ────────────────────────
+function calcInertie() {
+  const P = Math.PI, pw = Math.pow;
+  const bad = { I: null, err: 'Renseignez toutes les dimensions du profil (valeurs > 0).' };
+  const need = (...ids) => ids.every(i => num(i) > 0);
+  switch (currentProfil) {
+    case 'tube_carre': {
+      if (!need('tc_B', 'tc_H', 'tc_e')) return bad;
+      const B = num('tc_B'), H = num('tc_H'), e = num('tc_e');
+      if (2 * e >= Math.min(B, H)) return { I: null, err: "L'épaisseur doit être inférieure à la moitié des dimensions." };
+      return { I: (B * pw(H, 3) - (B - 2 * e) * pw(H - 2 * e, 3)) / 12, yMax: H / 2, label: 'Tube ' + B + '×' + H + '×' + e };
+    }
+    case 'tube_rond': {
+      if (!need('tr_D', 'tr_e')) return bad;
+      const D = num('tr_D'), e = num('tr_e');
+      if (2 * e >= D) return { I: null, err: "L'épaisseur doit être inférieure au rayon." };
+      return { I: P * (pw(D, 4) - pw(D - 2 * e, 4)) / 64, yMax: D / 2, label: 'Tube ⌀' + D + '×' + e };
+    }
+    case 'rond_plein': {
+      if (!need('rp_D')) return bad;
+      const D = num('rp_D');
+      return { I: P * pw(D, 4) / 64, yMax: D / 2, label: 'Rond plein ⌀' + D };
+    }
+    case 'plat': {
+      if (!need('pl_b', 'pl_h')) return bad;
+      const b = num('pl_b'), h = num('pl_h');
+      return { I: b * pw(h, 3) / 12, yMax: h / 2, label: 'Plat ' + b + '×' + h + ' (h dans le sens de la charge)' };
+    }
+    case 'ipe': {
+      if (!need(...IPE_FIELDS)) return bad;
+      const H = num('ipe_H'), b = num('ipe_b'), tw = num('ipe_tw'), tf = num('ipe_tf');
+      if (2 * tf >= H || tw >= b) return { I: null, err: 'Cotes du profilé incohérentes (ép. semelle, âme).' };
+      const r = $('ipe_ref').value;
+      if (r) { const [k, i] = r.split(':'), p = PROFILES[k][i]; return { I: p[5] * 1e4, yMax: H / 2, label: k + ' ' + p[0] + ' (I catalogue)' }; }
+      return { I: b * pw(H, 3) / 12 - (b - tw) * pw(H - 2 * tf, 3) / 12, yMax: H / 2, label: 'Profil en I H' + H + ' (cotes saisies)' };
+    }
+  }
+  return { I: null, err: 'Profil inconnu.' };
+}
+
+// ── Cas : δ = F·L³ / (kd·E·I) ; M = F·L / km (F = charge ponctuelle ou charge totale Q) ──
+const CAS = {
+  biappui:  { n: 'Bi-appui simple',   p: { kd: 48,  km: 4, f: 'FL³ / 48EI',  m: 'FL/4' }, r: { kd: 76.8, km: 8,  f: '5QL³ / 384EI', m: 'QL/8' } },
+  console:  { n: 'Console',           p: { kd: 3,   km: 1, f: 'FL³ / 3EI',   m: 'FL'   }, r: { kd: 8,    km: 2,  f: 'QL³ / 8EI',    m: 'QL/2' } },
+  encastre: { n: 'Encastré–encastré', p: { kd: 192, km: 8, f: 'FL³ / 192EI', m: 'FL/8' }, r: { kd: 384,  km: 12, f: 'QL³ / 384EI',  m: 'QL/12' } }
+};
+const RE = { '210000': 235, '70000': 150, '193000': 200 }; // ordres de grandeur (S235, 6060-T6, 316L)
+
+// Charge ponctuelle F à la distance a de l'appui gauche (ou de l'encastrement), b = L − a
+function pointCase(app, F, a, L, E, I) {
+  const b = L - a, EI = E * I;
+  if (app === 'biappui') {
+    const s = Math.min(a, b);
+    return { delta: F * s * Math.pow(L * L - s * s, 1.5) / (9 * Math.sqrt(3) * EI * L), M: F * a * b / L,
+      f: 'F·s·(L² − s²)^1,5 / (9√3·EI·L), s = min(a, L − a)', m: 'F·a·(L − a) / L' };
+  }
+  if (app === 'console') {
+    return { delta: F * a * a * (3 * L - a) / (6 * EI), M: F * a, f: 'F·a²·(3L − a) / 6EI (flèche en bout)', m: 'F·a (à l\'encastrement)' };
+  }
+  const p = Math.max(a, b), q = Math.min(a, b);
+  return { delta: 2 * F * Math.pow(p, 3) * q * q / (3 * EI * Math.pow(3 * p + q, 2)),
+    M: Math.max(F * a * b * b / (L * L), F * a * a * b / (L * L), 2 * F * a * a * b * b / Math.pow(L, 3)),
+    f: '2F·p³·q² / (3EI·(3p + q)²), p = max(a, L − a), q = min(a, L − a)', m: 'moment d\'encastrement max (F·a·b²/L² ou F·a²·b/L²)' };
+}
+
+// Export PDF : mise en page d'impression + boîte « Enregistrer au format PDF » du navigateur
+let lastLabel = '';
+function exportPDF() {
+  const d = new Date(), ds = d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  $('print-meta').innerHTML = '<strong>Estimation de flèche de poutre (document indicatif)</strong><br>Édité le ' + ds + ' · Nord Prototypage · nord-prototypage.fr';
+  const t = document.title;
+  document.title = 'Fleche ' + lastLabel + ' ' + d.toISOString().slice(0, 10);
+  window.addEventListener('afterprint', () => { document.title = t; }, { once: true });
+  window.print();
+}
+
+function fmt(n, dec = 3) {
+  if (Math.abs(n) >= 1e6) return (n / 1e6).toFixed(dec) + ' ×10⁶';
+  if (Math.abs(n) >= 1e3) return n.toLocaleString('fr-FR', { maximumFractionDigits: dec });
+  return n.toFixed(dec);
+}
+
+function calculate() {
+  const az = $('alert-zone'); az.innerHTML = '';
+  const rep = $('repartie').checked;
+  $('pos-field').style.display = rep ? 'none' : '';
+  $('charge-lbl').textContent = rep ? 'Charge répartie totale Q' : 'Charge ponctuelle F';
+  const fail = m => {
+    az.innerHTML = '<div class="alert alert-danger">' + m + '</div>';
+    $('stats-grid').innerHTML = ''; $('formula-table').innerHTML = ''; $('beam-svg').innerHTML = ''; $('btn-pdf').disabled = true;
+    $('results').classList.add('visible');
+  };
+  const g = calcInertie(); if (!g.I) return fail(g.err);
+  lastLabel = g.label;
+  const mat = $('materiau');
+  const E = mat.value === 'custom' ? num('e_custom') : +mat.value;
+  const L = num('longueur'), F = num('charge');
+  if (!(E > 0)) return fail('Renseignez un module E supérieur à 0.');
+  if (!(L > 0)) return fail('Renseignez une longueur L supérieure à 0.');
+  if (!(F >= 0)) return fail('Renseignez une charge supérieure ou égale à 0.');
+
+  const a = rep ? null : num('position');
+  if (!rep && !(a >= 0 && a <= L)) return fail('La position de l\'effort doit être comprise entre 0 et L (' + L.toLocaleString('fr-FR') + ' mm).');
+  const I = g.I, c = rep ? CAS[currentAppui].r : pointCase(currentAppui, F, a, L, E, I);
+  const delta = rep ? F * Math.pow(L, 3) / (c.kd * E * I) : c.delta;
+  const M = rep ? F * L / c.km : c.M, sigma = M * g.yMax / I;
+  const rap = delta > 0 ? 'L/' + Math.round(L / delta) : '—';
+  const posCharge = rep ? 'charge répartie uniforme' : 'charge ponctuelle à a = ' + a.toLocaleString('fr-FR') + ' mm';
+
+  $('stats-grid').innerHTML =
+    '<div class="stat-card hl"><div class="sv">' + delta.toFixed(2) + ' mm</div><div class="sl">Flèche maximale δ</div></div>' +
+    '<div class="stat-card"><div class="sv">' + rap + '</div><div class="sl">Flèche relative (L/δ)</div></div>' +
+    '<div class="stat-card"><div class="sv">' + fmt(sigma, 1) + ' MPa</div><div class="sl">Contrainte σ max (flexion)</div></div>';
+
+  const info = t => '<div class="alert alert-info">' + t + '</div>';
+  if (delta > L / 300) az.innerHTML += info('La flèche calculée dépasse L/300 (' + (L / 300).toFixed(1) + ' mm), repère de rigidité souvent utilisé.');
+  else if (delta > L / 500) az.innerHTML += info('La flèche calculée dépasse L/500 (' + (L / 500).toFixed(1) + ' mm), autre repère de rigidité courant.');
+  const re = RE[mat.value];
+  if (re && sigma > re) az.innerHTML += '<div class="alert alert-warn">σ dépasse l\'ordre de grandeur de la limite élastique de ce matériau (≈ ' + re + ' MPa) : le modèle élastique linéaire n\'est plus valable.</div>';
+  if (L < 10 * 2 * g.yMax) az.innerHTML += info('Poutre courte (L < 10 × hauteur) : la déformation due à l\'effort tranchant, non prise en compte ici, peut devenir significative.');
+
+  const matName = mat.options[mat.selectedIndex].text, q = rep ? 'Charge totale Q' : 'Charge F';
+  $('formula-table').innerHTML =
+    '<tr><td>Profil</td><td>' + g.label + '</td></tr>' +
+    '<tr><td>Appui / charge</td><td>' + CAS[currentAppui].n + ', ' + posCharge + '</td></tr>' +
+    '<tr><td>Matériau</td><td>' + matName + '</td></tr>' +
+    '<tr><td>Moment d\'inertie I</td><td>' + fmt(I, 2) + ' mm⁴</td></tr>' +
+    '<tr><td>Module E</td><td>' + E.toLocaleString('fr-FR') + ' MPa</td></tr>' +
+    '<tr><td>Longueur L</td><td>' + L.toLocaleString('fr-FR') + ' mm</td></tr>' +
+    '<tr><td>' + q + '</td><td>' + F.toLocaleString('fr-FR') + ' N  (' + (F / 9.81).toFixed(1) + ' kg)</td></tr>' +
+    '<tr><td>Formule flèche</td><td>δ = ' + c.f + '</td></tr>' +
+    '<tr><td>EI</td><td>' + fmt(E * I, 0) + ' N·mm²</td></tr>' +
+    '<tr><td>Moment max M</td><td>' + fmt(M, 1) + ' N·mm = ' + (M / 1000).toFixed(1) + ' N·m  (' + c.m + ')</td></tr>' +
+    '<tr><td>Flèche δ</td><td><strong>' + delta.toFixed(3) + ' mm</strong></td></tr>' +
+    '<tr><td>Contrainte σ max</td><td>' + sigma.toFixed(2) + ' MPa</td></tr>' +
+    '<tr><td>Repère L/300</td><td>' + (L / 300).toFixed(2) + ' mm</td></tr>' +
+    '<tr><td>Repère L/500</td><td>' + (L / 500).toFixed(2) + ' mm</td></tr>';
+
+  drawBeam(delta, L, rep, a);
+  $('btn-pdf').disabled = false;
+  $('results').classList.add('visible');
+}
+
+// ── Dessin poutre déformée (échelle schématique exagérée) ─────────────────────
+function drawBeam(delta, L, rep, a) {
+  const svg = $('beam-svg'), x0 = 70, x1 = 530, ac = '#1a3faa', baseY = 50, N = 60;
+  const d = delta > 0 ? Math.min(delta / (L / 300) * 15 + 3, 40) : 0;
+  const al = rep ? 0.5 : Math.min(Math.max(a / L, 0), 1), be = 1 - al;
+  const enc = (x, A, B) => B * B * x * x * (3 * A - x * (3 * A + B));
+  const raw = {
+    biappui:  rep ? t => t - 2 * t ** 3 + t ** 4 : t => t <= al ? be * t * (1 - be * be - t * t) : al * (1 - t) * (1 - al * al - (1 - t) ** 2),
+    console:  rep ? t => 6 * t * t - 4 * t ** 3 + t ** 4 : t => t <= al ? t * t * (3 * al - t) : al * al * (3 * t - al),
+    encastre: rep ? t => t * t * (1 - t) ** 2 : t => t <= al ? enc(t, al, be) : enc(1 - t, be, al)
+  }[currentAppui];
+  const ys = []; for (let i = 0; i <= N; i++) ys.push(raw(i / N));
+  const mx = Math.max(...ys.map(Math.abs)) || 1;
+  let im = 0; ys.forEach((v, i) => { if (v > ys[im]) im = i; });
+  const xOf = t => x0 + t * (x1 - x0), yOf = t => baseY + d * raw(t) / mx;
+  const T = (x, y, tx, an) => '<text x="' + x + '" y="' + y + '" text-anchor="' + (an || 'middle') + '" font-size="11" fill="#666" font-family="system-ui,sans-serif">' + tx + '</text>';
+  const pts = ys.map((v, i) => xOf(i / N).toFixed(1) + ',' + (baseY + d * v / mx).toFixed(1));
+  let s = '<line x1="' + x0 + '" y1="' + baseY + '" x2="' + x1 + '" y2="' + baseY + '" stroke="#ccc" stroke-width="1.5" stroke-dasharray="4,3"/>' +
+          '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + ac + '" stroke-width="2.5"/>';
+  s += currentAppui === 'biappui' ? triangle(x0, baseY) + triangle(x1, baseY)
+     : currentAppui === 'console' ? encastrement(x0, baseY)
+     : encastrement(x0, baseY) + encastrement_right(x1, baseY);
+  if (rep) {
+    for (let i = 0; i <= 8; i++) { const t = i / 8; s += arrow(xOf(t), baseY - 26, xOf(t), yOf(t) - 2, ac); }
+    s += T((x0 + x1) / 2, baseY - 32, 'Q (répartie)');
+  } else {
+    s += arrow(xOf(al), baseY - 30, xOf(al), yOf(al), ac) + T(xOf(al), baseY - 34, 'F (a = ' + a.toLocaleString('fr-FR') + ' mm)');
+  }
+  const xd = xOf(im / N), right = xd > 400;
+  s += '<line x1="' + (xd + 6) + '" y1="' + baseY + '" x2="' + (xd + 6) + '" y2="' + (baseY + d) + '" stroke="#999" stroke-width="1" stroke-dasharray="2,2"/>' +
+       T(right ? xd - 8 : xd + 14, baseY + d / 2 + 4, 'δ = ' + delta.toFixed(2) + ' mm', right ? 'end' : 'start');
+  s += '<line x1="' + x0 + '" y1="105" x2="' + x1 + '" y2="105" stroke="#bbb"/><line x1="' + x0 + '" y1="100" x2="' + x0 + '" y2="110" stroke="#bbb"/><line x1="' + x1 + '" y1="100" x2="' + x1 + '" y2="110" stroke="#bbb"/>' +
+       T((x0 + x1) / 2, 124, 'L = ' + L.toLocaleString('fr-FR') + ' mm');
+  svg.innerHTML = s;
+}
+
+function triangle(cx, y) {
+  return `<polygon points="${cx},${y} ${cx-8},${y+14} ${cx+8},${y+14}" fill="#444"/>
+          <line x1="${cx-10}" y1="${y+15}" x2="${cx+10}" y2="${y+15}" stroke="#444" stroke-width="2"/>`;
+}
+
+function encastrement(x, y) {
+  return `<rect x="${x-12}" y="${y-16}" width="12" height="32" fill="#444" rx="2"/>
+          <line x1="${x-12}" y1="${y-16}" x2="${x-20}" y2="${y-8}" stroke="#777" stroke-width="1.5"/>
+          <line x1="${x-12}" y1="${y-6}" x2="${x-20}" y2="${y+2}" stroke="#777" stroke-width="1.5"/>
+          <line x1="${x-12}" y1="${y+4}" x2="${x-20}" y2="${y+12}" stroke="#777" stroke-width="1.5"/>`;
+}
+
+function encastrement_right(x, y) {
+  return `<rect x="${x}" y="${y-16}" width="12" height="32" fill="#444" rx="2"/>
+          <line x1="${x+12}" y1="${y-16}" x2="${x+20}" y2="${y-8}" stroke="#777" stroke-width="1.5"/>
+          <line x1="${x+12}" y1="${y-6}" x2="${x+20}" y2="${y+2}" stroke="#777" stroke-width="1.5"/>
+          <line x1="${x+12}" y1="${y+4}" x2="${x+20}" y2="${y+12}" stroke="#777" stroke-width="1.5"/>`;
+}
+
+function arrow(x1, y1, x2, y2, color) {
+  const dx = x2-x1, dy = y2-y1, len = Math.sqrt(dx*dx+dy*dy);
+  const ux = dx/len, uy = dy/len;
+  const hx = x2 - ux*10, hy = y2 - uy*10;
+  return `<line x1="${x1}" y1="${y1}" x2="${hx}" y2="${hy}" stroke="${color}" stroke-width="2"/>
+          <polygon points="${x2},${y2} ${hx-uy*5},${hy+ux*5} ${hx+uy*5},${hy-ux*5}" fill="${color}"/>`;
+}
+
+// Init
+document.querySelectorAll('.field').forEach(f => { const l = f.querySelector('label'), i = f.querySelector('input,select'); if (l && i && i.id) l.htmlFor = i.id; });
+document.querySelectorAll('.choice-btn').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('active')));
+initProfiles();
+document.addEventListener('input', e => {
+  const id = e.target.id;
+  if (id === 'ipe_ref') applyRef();
+  else if (IPE_FIELDS.includes(id)) $('ipe_ref').value = '';
+  calculate();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('.choice-btn'); if (!b) return;
+  b.parentElement.querySelectorAll('.choice-btn').forEach(x => x.setAttribute('aria-pressed', x === b));
+  calculate();
+});
+onMateriau();
+calculate();
+</script>
+
+<footer>Formules analytiques pour poutres à section constante · Résultats indicatifs, voir l'avertissement en haut de page · Outil Nord Prototypage</footer>
+
+<script>
+// Auto-resize: informe la page parente (WordPress) de la hauteur reelle du contenu
+function sendHeight() {
+  let o = '*'; try { o = new URL(document.referrer).origin; } catch (e) {}
+  window.parent.postMessage({ npCalcHeight: document.body.scrollHeight }, o);
+}
+if (window.ResizeObserver) {
+  new ResizeObserver(sendHeight).observe(document.body);
+} else {
+  window.addEventListener('resize', sendHeight);
+  setInterval(sendHeight, 1000);
+}
+window.addEventListener('load', sendHeight);
+sendHeight();
+</script>
+</body>
+</html>

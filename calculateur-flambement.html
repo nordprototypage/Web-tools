@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculateur de flambement — RDM</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f5f3ef; --surface: #fff; --surface2: #f0ede8;
+      --border: #d8d4cc; --border2: #c5c0b8;
+      --text: #1a1917; --text2: #6b6760; --text3: #9c9890;
+      --accent: #1a3faa; --accent-dark: #122d80; --accent-light: #e6ebf8;
+      --green: #1a7a4a; --green-light: #e3f5ec;
+      --amber: #b86a10; --amber-light: #fdf0e0;
+      --red: #b03030; --red-light: #faeaea;
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 2rem 1rem; }
+    .app { max-width: 900px; margin: 0 auto; }
+
+    header { margin-bottom: 2.5rem; display: flex; align-items: flex-start; gap: 1.25rem; }
+    .header-icon { width: 48px; height: 48px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+    h1 { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+    .subtitle { font-size: 0.875rem; color: var(--text2); margin-top: 4px; }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.25rem; }
+    .card-title { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text2); margin-bottom: 1.1rem; display: flex; align-items: center; gap: 6px; }
+    .card-title::before { content: ''; width: 3px; height: 14px; background: var(--accent); border-radius: 2px; display: inline-block; }
+
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+    @media(max-width:640px){ .grid2,.grid3 { grid-template-columns: 1fr; } }
+
+    .field { }
+    label { display: block; font-size: 0.8rem; color: var(--text2); margin-bottom: 5px; font-weight: 500; }
+    .label-unit { font-weight: 400; color: var(--text3); font-size: 0.75rem; margin-left: 3px; }
+    input[type="number"], select {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-family: 'DM Mono', monospace; font-size: 0.875rem; color: var(--text);
+      background: var(--bg); transition: border-color 0.15s; outline: none; appearance: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); background: var(--surface); }
+
+    /* Sélecteurs visuels */
+    .choice-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .choice-btn {
+      flex: 1; min-width: 110px; padding: 10px 8px; border: 1px solid var(--border2);
+      border-radius: 10px; background: var(--bg); cursor: pointer; text-align: center;
+      transition: all 0.15s; font-family: 'DM Sans', sans-serif; font-size: 0.78rem;
+      color: var(--text2); line-height: 1.3;
+    }
+    .choice-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+    .choice-btn.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent); font-weight: 600; }
+    .choice-btn svg { display: block; margin: 0 auto 5px; }
+    .choice-btn .cb-sub { font-size: 0.7rem; color: inherit; opacity: 0.8; margin-top: 2px; font-family: 'DM Mono', monospace; }
+
+    .profile-inputs { display: none; }
+    .profile-inputs.active { display: grid; }
+
+    .btn-calc { width: 100%; padding: 14px; font-size: 1rem; font-weight: 600; background: var(--accent); color: #fff; border: none; border-radius: 10px; cursor: pointer; transition: all 0.15s; letter-spacing: -0.01em; margin-bottom: 1.5rem; }
+    .btn-calc:hover { background: var(--accent-dark); transform: translateY(-1px); }
+    .btn-calc:active { transform: translateY(0); }
+
+    /* Résultats */
+    .results { display: none; }
+    .results.visible { display: block; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1.25rem; }
+    @media(max-width:500px){ .stats-grid { grid-template-columns: 1fr 1fr; } }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; }
+    .stat-card.hl  { background: var(--accent); border-color: var(--accent); }
+    .stat-card.hl .sv { color: #fff; }
+    .stat-card.hl .sl { color: rgba(255,255,255,0.75); }
+    .stat-card.ok  { background: var(--green-light); border-color: #90d0aa; }
+    .stat-card.ok .sv { color: var(--green); }
+    .stat-card.warn { background: var(--amber-light); border-color: #e8c080; }
+    .stat-card.warn .sv { color: var(--amber); }
+    .stat-card.danger { background: var(--red-light); border-color: #e0a0a0; }
+    .stat-card.danger .sv { color: var(--red); }
+    .sv { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1; color: var(--text); font-family: 'DM Mono', monospace; }
+    .sl { font-size: 0.72rem; color: var(--text2); margin-top: 4px; }
+
+    /* Schéma SVG */
+    .schema-wrap { background: var(--surface2); border-radius: 10px; padding: 1.25rem; text-align: center; }
+
+    /* Jauge coeff sécurité */
+    .gauge-wrap { margin: 1rem 0; }
+    .gauge-track { height: 10px; background: var(--surface2); border-radius: 5px; border: 1px solid var(--border); overflow: hidden; position: relative; }
+    .gauge-fill { height: 100%; border-radius: 5px; transition: width 0.4s ease; }
+    .gauge-labels { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text3); margin-top: 4px; font-family: 'DM Mono', monospace; }
+
+    /* Tableau */
+    .formula-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .formula-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .formula-table td:first-child { color: var(--text2); font-size: 0.75rem; font-weight: 500; white-space: nowrap; width: 160px; }
+    .formula-table td:last-child { font-family: 'DM Mono', monospace; font-size: 0.8rem; }
+    .formula-table tr:last-child td { border-bottom: none; }
+
+    .alert { padding: 12px 16px; border-radius: 10px; font-size: 0.85rem; margin-bottom: 1rem; border: 1px solid transparent; line-height: 1.5; }
+    .alert-warn   { background: var(--amber-light); border-color: #e8c080; color: var(--amber); }
+    .alert-danger { background: var(--red-light);   border-color: #e0a0a0; color: var(--red); }
+    .alert-ok     { background: var(--green-light); border-color: #90d0aa; color: var(--green); }
+
+    /* Tableau comparatif K */
+    .k-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 0.5rem; }
+    .k-table th { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text2); padding: 7px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    .k-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); font-family: 'DM Mono', monospace; font-size: 0.78rem; }
+    .k-table tr:last-child td { border-bottom: none; }
+    .k-table tr.current-k td { background: var(--accent-light); color: var(--accent); font-weight: 600; }
+
+    #e-custom-row { display: none; }
+    footer { text-align: center; margin-top: 3rem; font-size: 0.72rem; color: var(--text3); line-height: 1.6; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <header>
+    <div class="header-icon">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+        <path d="M13 3 Q17 9 13 13 Q9 17 13 23"></path>
+        <line x1="13" y1="1" x2="13" y2="3"></line>
+        <line x1="13" y1="23" x2="13" y2="25"></line>
+        <line x1="8" y1="2" x2="18" y2="2"></line>
+        <line x1="8" y1="24" x2="18" y2="24"></line>
+      </svg>
+    </div>
+    <div>
+      <h1>Calculateur de flambement</h1>
+      <p class="subtitle">Charge critique d'Euler · 4 conditions aux limites · tous profils · coefficient de sécurité</p>
+    </div>
+  </header>
+
+  <!-- 1. Conditions aux limites -->
+  <div class="card">
+    <div class="card-title">Conditions aux limites</div>
+    <div class="choice-group" id="appui-group">
+
+      <button class="choice-btn active" data-k="1" data-klabel="Rotule–Rotule" onclick="setAppui(this)">
+        <svg width="48" height="60" viewBox="0 0 48 60">
+          <line x1="24" y1="8" x2="24" y2="52" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
+          <circle cx="24" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"></circle>
+          <circle cx="24" cy="52" r="4" fill="none" stroke="currentColor" stroke-width="2"></circle>
+          <line x1="16" y1="4" x2="32" y2="4" stroke="currentColor" stroke-width="1.5"></line>
+          <line x1="16" y1="56" x2="32" y2="56" stroke="currentColor" stroke-width="1.5"></line>
+        </svg>
+        Rotule – Rotule
+        <div class="cb-sub">K = 1,0 · Lf = L</div>
+      </button>
+
+      <button class="choice-btn" data-k="2" data-klabel="Encastré–Libre" onclick="setAppui(this)">
+        <svg width="48" height="60" viewBox="0 0 48 60">
+          <rect x="8" y="48" width="32" height="8" rx="2" fill="currentColor"></rect>
+          <line x1="24" y1="8" x2="24" y2="48" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
+          <path d="M24 8 Q32 20 24 32 Q16 44 24 48" fill="none" stroke="#1a3faa" stroke-width="1.5" stroke-dasharray="3,2"></path>
+          <line x1="16" y1="4" x2="32" y2="4" stroke="currentColor" stroke-width="1.5"></line>
+          <line x1="24" y1="4" x2="24" y2="8" stroke="currentColor" stroke-width="1.5"></line>
+        </svg>
+        Encastré – Libre
+        <div class="cb-sub">K = 2,0 · Lf = 2L</div>
+      </button>
+
+      <button class="choice-btn" data-k="0.7" data-klabel="Encastré–Rotule" onclick="setAppui(this)">
+        <svg width="48" height="60" viewBox="0 0 48 60">
+          <rect x="8" y="0" width="32" height="8" rx="2" fill="currentColor"></rect>
+          <line x1="24" y1="8" x2="24" y2="52" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
+          <circle cx="24" cy="52" r="4" fill="none" stroke="currentColor" stroke-width="2"></circle>
+          <line x1="16" y1="56" x2="32" y2="56" stroke="currentColor" stroke-width="1.5"></line>
+        </svg>
+        Encastré – Rotule
+        <div class="cb-sub">K = 0,7 · Lf = 0,7L</div>
+      </button>
+
+      <button class="choice-btn" data-k="0.5" data-klabel="Encastré–Encastré" onclick="setAppui(this)">
+        <svg width="48" height="60" viewBox="0 0 48 60">
+          <rect x="8" y="0" width="32" height="8" rx="2" fill="currentColor"></rect>
+          <rect x="8" y="52" width="32" height="8" rx="2" fill="currentColor"></rect>
+          <line x1="24" y1="8" x2="24" y2="52" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
+        </svg>
+        Encastré – Encastré
+        <div class="cb-sub">K = 0,5 · Lf = 0,5L</div>
+      </button>
+
+    </div>
+  </div>
+
+  <!-- 2. Profil -->
+  <div class="card">
+    <div class="card-title">Type de profil</div>
+    <div class="choice-group" id="profil-group" style="margin-bottom:1.25rem;">
+
+      <button class="choice-btn active" data-profil="tube_carre" onclick="setProfil(this)">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="4" width="24" height="24" rx="1"></rect>
+          <rect x="10" y="10" width="12" height="12" rx="1"></rect>
+        </svg>
+        Tube carré / rect.
+      </button>
+
+      <button class="choice-btn" data-profil="tube_rond" onclick="setProfil(this)">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="16" cy="16" r="12"></circle>
+          <circle cx="16" cy="16" r="7"></circle>
+        </svg>
+        Tube rond
+      </button>
+
+      <button class="choice-btn" data-profil="rond_plein" onclick="setProfil(this)">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="16" cy="16" r="12" fill="currentColor" opacity=".15"></circle>
+          <circle cx="16" cy="16" r="12"></circle>
+        </svg>
+        Rond plein
+      </button>
+
+      <button class="choice-btn" data-profil="plat" onclick="setProfil(this)">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="10" width="24" height="12" rx="1" fill="currentColor" opacity=".15"></rect>
+          <rect x="4" y="10" width="24" height="12" rx="1"></rect>
+        </svg>
+        Plat / lame
+      </button>
+
+      <button class="choice-btn" data-profil="ipe" onclick="setProfil(this)">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="8" y1="4" x2="24" y2="4"></line>
+          <line x1="8" y1="28" x2="24" y2="28"></line>
+          <line x1="16" y1="4" x2="16" y2="28"></line>
+        </svg>
+        IPE / HEA
+      </button>
+
+    </div>
+
+    <!-- Inputs profil -->
+    <div id="inputs-tube_carre" class="profile-inputs active grid2">
+      <div class="field"><label>Largeur extérieure B <span class="label-unit">mm</span></label><input type="number" id="tc_B" value="50" min="1" step="1"></div>
+      <div class="field"><label>Hauteur extérieure H <span class="label-unit">mm</span></label><input type="number" id="tc_H" value="50" min="1" step="1"></div>
+      <div class="field"><label>Épaisseur de paroi e <span class="label-unit">mm</span></label><input type="number" id="tc_e" value="3" min="0.1" step="0.1"></div>
+      <div style="display:flex;align-items:flex-end;padding-bottom:2px;"><span style="font-size:0.75rem;color:var(--text3);">Imin = min(Ix, Iy) gouverne le flambement</span></div>
+    </div>
+
+    <div id="inputs-tube_rond" class="profile-inputs grid2">
+      <div class="field"><label>Diamètre extérieur D <span class="label-unit">mm</span></label><input type="number" id="tr_D" value="42.4" min="1" step="0.1"></div>
+      <div class="field"><label>Épaisseur de paroi e <span class="label-unit">mm</span></label><input type="number" id="tr_e" value="3" min="0.1" step="0.1"></div>
+      <div style="grid-column:1/-1"><span style="font-size:0.75rem;color:var(--text3);">Section symétrique — Ix = Iy</span></div>
+    </div>
+
+    <div id="inputs-rond_plein" class="profile-inputs" style="display:none">
+      <div class="field" style="max-width:220px;"><label>Diamètre D <span class="label-unit">mm</span></label><input type="number" id="rp_D" value="20" min="1" step="0.1"></div>
+      <div style="margin-top:6px;"><span style="font-size:0.75rem;color:var(--text3);">Section symétrique — Ix = Iy</span></div>
+    </div>
+
+    <div id="inputs-plat" class="profile-inputs grid2">
+      <div class="field"><label>Largeur b <span class="label-unit">mm</span></label><input type="number" id="pl_b" value="50" min="1" step="1"></div>
+      <div class="field"><label>Épaisseur h <span class="label-unit">mm</span></label><input type="number" id="pl_h" value="10" min="1" step="0.5"></div>
+      <div style="grid-column:1/-1"><span style="font-size:0.75rem;color:var(--text3);">Imin = b·h³/12 (axe faible) gouverne</span></div>
+    </div>
+
+    <div id="inputs-ipe" class="profile-inputs grid3">
+      <div class="field"><label>Hauteur totale H <span class="label-unit">mm</span></label><input type="number" id="ipe_H" value="100" min="1" step="1"></div>
+      <div class="field"><label>Largeur semelle b <span class="label-unit">mm</span></label><input type="number" id="ipe_b" value="55" min="1" step="1"></div>
+      <div class="field"><label>Ép. âme tw <span class="label-unit">mm</span></label><input type="number" id="ipe_tw" value="4.1" min="0.1" step="0.1"></div>
+      <div class="field"><label>Ép. semelle tf <span class="label-unit">mm</span></label><input type="number" id="ipe_tf" value="5.7" min="0.1" step="0.1"></div>
+      <div style="grid-column:1/-1"><span style="font-size:0.75rem;color:var(--text3);">Iy (axe faible) = tf·b³/6 + tw³·(H−2tf)/12</span></div>
+    </div>
+  </div>
+
+  <!-- 3. Matériau + longueur + charge -->
+  <div class="card">
+    <div class="card-title">Matériau &amp; géométrie</div>
+    <div class="grid3">
+      <div class="field">
+        <label>Matériau</label>
+        <select id="materiau" onchange="onMateriau()">
+          <option value="210000">Acier — E = 210 000 MPa</option>
+          <option value="70000">Aluminium — E = 70 000 MPa</option>
+          <option value="193000">Inox 316L — E = 193 000 MPa</option>
+          <option value="custom">Personnalisé…</option>
+        </select>
+      </div>
+      <div class="field" id="e-custom-row">
+        <label>Module E <span class="label-unit">MPa</span></label>
+        <input type="number" id="e_custom" value="200000" min="1" step="1000">
+      </div>
+      <div class="field">
+        <label>Longueur de la colonne L <span class="label-unit">mm</span></label>
+        <input type="number" id="longueur" value="1500" min="1" step="1">
+      </div>
+      <div class="field">
+        <label>Charge appliquée N <span class="label-unit">N</span></label>
+        <input type="number" id="charge" value="10000" min="0" step="100">
+      </div>
+      <div class="field">
+        <label>Limite élastique Re <span class="label-unit">MPa</span></label>
+        <input type="number" id="re" value="235" min="1" step="1">
+      </div>
+    </div>
+    <div style="margin-top:8px;"><span style="font-size:0.75rem;color:var(--text3);">Re : 235 MPa (S235) · 275 MPa (S275) · 355 MPa (S355) · 160 MPa (Al 6060-T5)</span></div>
+  </div>
+
+  <button class="btn-calc" onclick="calculate()">Calculer la charge critique →</button>
+
+  <!-- Résultats -->
+  <div class="results" id="results">
+
+    <div id="alert-zone"></div>
+
+    <!-- Stats -->
+    <div class="stats-grid" id="stats-grid"></div>
+
+    <!-- Schéma + jauge -->
+    <div class="card">
+      <div class="card-title">Schéma de flambement</div>
+      <div style="display:grid;grid-template-columns:180px 1fr;gap:1.5rem;align-items:center;">
+        <div class="schema-wrap">
+          <svg id="schema-svg" width="140" height="200" viewBox="0 0 140 200"></svg>
+        </div>
+        <div>
+          <div style="font-size:0.8rem;color:var(--text2);margin-bottom:6px;font-weight:500;">Coefficient de sécurité vis-à-vis du flambement</div>
+          <div class="gauge-wrap">
+            <div class="gauge-track">
+              <div class="gauge-fill" id="gauge-fill"></div>
+            </div>
+            <div class="gauge-labels">
+              <span>0</span><span>s = 1 (rupture)</span><span>s = 2</span><span>s = 3+</span>
+            </div>
+          </div>
+          <div id="coeff-label" style="font-family:'DM Mono',monospace;font-size:1.1rem;font-weight:600;margin-top:6px;"></div>
+
+          <div style="margin-top:1.25rem;">
+            <div style="font-size:0.8rem;color:var(--text2);margin-bottom:6px;font-weight:500;">Élancement λ et domaine</div>
+            <div id="elancement-label" style="font-family:'DM Mono',monospace;font-size:0.9rem;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Comparatif 4 cas -->
+    <div class="card">
+      <div class="card-title">Comparatif des 4 conditions aux limites</div>
+      <table class="k-table" id="k-table"></table>
+    </div>
+
+    <!-- Détail calcul -->
+    <div class="card">
+      <div class="card-title">Détail du calcul</div>
+      <table class="formula-table" id="formula-table"></table>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+let currentK      = 1;
+let currentKLabel = 'Rotule–Rotule';
+let currentProfil = 'tube_carre';
+
+// ── Sélecteurs ────────────────────────────────────────────────────────────────
+function setAppui(btn) {
+  document.querySelectorAll('#appui-group .choice-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentK      = parseFloat(btn.dataset.k);
+  currentKLabel = btn.dataset.klabel;
+}
+
+function setProfil(btn) {
+  document.querySelectorAll('#profil-group .choice-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentProfil = btn.dataset.profil;
+  document.querySelectorAll('.profile-inputs').forEach(el => { el.style.display = 'none'; el.classList.remove('active'); });
+  const t = document.getElementById('inputs-' + currentProfil);
+  if (t) { t.style.display = ''; t.classList.add('active'); }
+}
+
+function onMateriau() {
+  const v = document.getElementById('materiau').value;
+  document.getElementById('e-custom-row').style.display = v === 'custom' ? '' : 'none';
+}
+
+// ── Inertie ───────────────────────────────────────────────────────────────────
+function calcInertie() {
+  const pi = Math.PI;
+  switch (currentProfil) {
+    case 'tube_carre': {
+      const B = +g('tc_B'), H = +g('tc_H'), e = +g('tc_e');
+      const b = B - 2*e, h = H - 2*e;
+      if (e <= 0 || b <= 0 || h <= 0) return { I: null, err: 'Épaisseur trop grande.' };
+      const Ix = (B * Math.pow(H,3) - b * Math.pow(h,3)) / 12;
+      const Iy = (H * Math.pow(B,3) - h * Math.pow(b,3)) / 12;
+      const Imin = Math.min(Ix, Iy);
+      const A = B*H - b*h;
+      return { I: Imin, Ix, Iy, A, label: 'Tube ' + B + '×' + H + '×' + e, note: B === H ? 'Ix = Iy (carré)' : 'Imin = I' + (Iy < Ix ? 'y' : 'x') + ' (axe faible)' };
+    }
+    case 'tube_rond': {
+      const D = +g('tr_D'), e = +g('tr_e');
+      const d = D - 2*e;
+      if (d <= 0) return { I: null, err: 'Épaisseur trop grande.' };
+      const I = pi*(Math.pow(D,4) - Math.pow(d,4)) / 64;
+      const A = pi*(D*D - d*d)/4;
+      return { I, Ix: I, Iy: I, A, label: 'Tube ⌀' + D + '×' + e, note: 'Ix = Iy (section ronde)' };
+    }
+    case 'rond_plein': {
+      const D = +g('rp_D');
+      const I = pi*Math.pow(D,4)/64;
+      const A = pi*D*D/4;
+      return { I, Ix: I, Iy: I, A, label: 'Rond plein ⌀' + D, note: 'Ix = Iy (section ronde)' };
+    }
+    case 'plat': {
+      const b = +g('pl_b'), h = +g('pl_h');
+      const Ix = b * Math.pow(h,3) / 12;
+      const Iy = h * Math.pow(b,3) / 12;
+      const Imin = Math.min(Ix, Iy);
+      const A = b * h;
+      return { I: Imin, Ix, Iy, A, label: 'Plat ' + b + '×' + h, note: 'Imin = I' + (Iy < Ix ? 'y (axe faible)' : 'x') };
+    }
+    case 'ipe': {
+      const H = +g('ipe_H'), b = +g('ipe_b'), tw = +g('ipe_tw'), tf = +g('ipe_tf');
+      const hw = H - 2*tf;
+      if (hw <= 0) return { I: null, err: 'Hauteur d\'âme invalide.' };
+      const Ix = b*Math.pow(H,3)/12 - (b-tw)*Math.pow(hw,3)/12;
+      const Iy = 2*(tf*Math.pow(b,3)/12) + hw*Math.pow(tw,3)/12;
+      const A  = 2*b*tf + hw*tw;
+      return { I: Iy, Ix, Iy, A, label: 'IPE H' + H, note: 'Iy (axe faible) gouverne le flambement' };
+    }
+  }
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function g(id) { return document.getElementById(id).value; }
+
+function fmt(n, dec) {
+  if (n === null || n === undefined || !isFinite(n)) return '—';
+  dec = dec !== undefined ? dec : 3;
+  if (Math.abs(n) >= 1e9)  return (n/1e9).toFixed(dec) + ' ×10⁹';
+  if (Math.abs(n) >= 1e6)  return (n/1e6).toFixed(dec) + ' ×10⁶';
+  if (Math.abs(n) >= 1e3)  return n.toLocaleString('fr-FR', { maximumFractionDigits: dec });
+  return n.toFixed(dec);
+}
+
+function fmtN(n) {
+  if (n >= 1e6) return (n/1e6).toFixed(2) + ' MN';
+  if (n >= 1e3) return (n/1e3).toFixed(2) + ' kN';
+  return n.toFixed(0) + ' N';
+}
+
+// ── Calcul Euler ──────────────────────────────────────────────────────────────
+// Pcr = π²·E·I / (K·L)²
+function eulerCr(E, I, K, L) {
+  return (Math.PI*Math.PI * E * I) / Math.pow(K*L, 2);
+}
+
+// ── Calcul principal ──────────────────────────────────────────────────────────
+function calculate() {
+  const alertZone = document.getElementById('alert-zone');
+  alertZone.innerHTML = '';
+
+  const res = calcInertie();
+  if (!res || !res.I || res.I <= 0) {
+    alertZone.innerHTML = '<div class="alert alert-danger">⚠ ' + (res ? res.err : 'Erreur profil') + '</div>';
+    return;
+  }
+  const { I, Ix, Iy, A, label, note } = res;
+
+  const matEl = document.getElementById('materiau');
+  const E  = matEl.value === 'custom' ? +g('e_custom') : +matEl.value;
+  const L  = +g('longueur');
+  const N  = +g('charge');
+  const Re = +g('re');
+
+  if (!E || E <= 0 || !L || L <= 0) {
+    alertZone.innerHTML = '<div class="alert alert-danger">Paramètres invalides.</div>'; return;
+  }
+
+  const Lf   = currentK * L;                    // longueur de flambement
+  const Pcr  = eulerCr(E, I, currentK, L);      // charge critique N
+  const iy   = Math.sqrt(I / A);                // rayon de giration
+  const lam  = Lf / iy;                         // élancement λ
+  const lamP = Math.PI * Math.sqrt(E / Re);     // élancement limite (plastique)
+  const coeff = N > 0 ? Pcr / N : Infinity;     // coefficient de sécurité
+  const sigma_cr = Pcr / A;                     // contrainte critique MPa
+
+  // Domaine flambement
+  let domaine, domaineColor;
+  if (lam < 20)       { domaine = 'Pas de flambement (λ < 20)'; domaineColor = 'var(--green)'; }
+  else if (lam < lamP){ domaine = 'Flambement élastique–plastique (λ < λp)'; domaineColor = 'var(--amber)'; }
+  else                { domaine = 'Flambement élastique d\'Euler (λ ≥ λp)'; domaineColor = 'var(--accent)'; }
+
+  // Classe stat coeff
+  let statClass = 'ok';
+  if (coeff < 1)      statClass = 'danger';
+  else if (coeff < 2) statClass = 'danger';
+  else if (coeff < 3) statClass = 'warn';
+
+  // Stats
+  document.getElementById('stats-grid').innerHTML =
+    '<div class="stat-card hl"><div class="sv">' + fmtN(Pcr) + '</div><div class="sl">Charge critique d\'Euler Pcr</div></div>' +
+    '<div class="stat-card ' + statClass + '"><div class="sv">s = ' + (isFinite(coeff) ? coeff.toFixed(2) : '∞') + '</div><div class="sl">Coefficient de sécurité Pcr / N</div></div>' +
+    '<div class="stat-card"><div class="sv">λ = ' + lam.toFixed(1) + '</div><div class="sl">Élancement (Lf / i)</div></div>';
+
+  // Alertes
+  if (N > 0) {
+    if (coeff < 1) {
+      alertZone.innerHTML = '<div class="alert alert-danger">🔴 FLAMBEMENT — La charge N (' + fmtN(N) + ') dépasse Pcr (' + fmtN(Pcr) + '). La pièce flambe !</div>';
+    } else if (coeff < 2) {
+      alertZone.innerHTML = '<div class="alert alert-danger">⚠ Coefficient de sécurité insuffisant (s = ' + coeff.toFixed(2) + ' < 2). Renforcez le profil ou réduisez la longueur.</div>';
+    } else if (coeff < 3) {
+      alertZone.innerHTML = '<div class="alert alert-warn">⚡ Coefficient de sécurité modéré (s = ' + coeff.toFixed(2) + '). Acceptable selon usage, à vérifier.</div>';
+    } else {
+      alertZone.innerHTML = '<div class="alert alert-ok">✓ Coefficient de sécurité satisfaisant (s = ' + coeff.toFixed(2) + ').</div>';
+    }
+  }
+  if (sigma_cr < Re) {
+    alertZone.innerHTML += '<div class="alert alert-warn">ℹ La contrainte critique (' + sigma_cr.toFixed(0) + ' MPa) est inférieure à Re (' + Re + ' MPa) — flambement avant plastification.</div>';
+  }
+
+  // Jauge
+  const gaugeMax = 3;
+  const gaugePct = Math.min((isFinite(coeff) ? coeff : gaugeMax) / gaugeMax * 100, 100);
+  const gaugeColor = coeff < 2 ? '#b03030' : coeff < 3 ? 'var(--amber)' : 'var(--green)';
+  document.getElementById('gauge-fill').style.cssText = 'width:' + gaugePct + '%;background:' + gaugeColor;
+  document.getElementById('coeff-label').innerHTML =
+    '<span style="color:' + gaugeColor + '">s = ' + (isFinite(coeff) ? coeff.toFixed(2) : '∞') + '</span>' +
+    '<span style="font-size:0.75rem;color:var(--text3);font-weight:400;margin-left:8px;">(recommandé ≥ 3 pour structure)</span>';
+
+  document.getElementById('elancement-label').innerHTML =
+    'λ = <strong>' + lam.toFixed(1) + '</strong> · λp = ' + lamP.toFixed(1) +
+    ' · <span style="color:' + domaineColor + '">' + domaine + '</span>';
+
+  // Tableau comparatif 4 cas
+  const cases = [
+    { k: 1,   label: 'Rotule–Rotule' },
+    { k: 2,   label: 'Encastré–Libre' },
+    { k: 0.7, label: 'Encastré–Rotule' },
+    { k: 0.5, label: 'Encastré–Encastré' },
+  ];
+  let kHtml = '<thead><tr><th>Conditions</th><th>K</th><th>Lf</th><th>Pcr</th><th>s = Pcr/N</th></tr></thead><tbody>';
+  cases.forEach(c => {
+    const p = eulerCr(E, I, c.k, L);
+    const s = N > 0 ? p / N : Infinity;
+    const isCurrent = c.k === currentK;
+    const sc = s < 2 ? 'color:var(--red)' : s < 3 ? 'color:var(--amber)' : 'color:var(--green)';
+    kHtml += '<tr' + (isCurrent ? ' class="current-k"' : '') + '>' +
+      '<td>' + c.label + (isCurrent ? ' ◀' : '') + '</td>' +
+      '<td>' + c.k + '</td>' +
+      '<td>' + (c.k * L).toLocaleString('fr-FR') + ' mm</td>' +
+      '<td>' + fmtN(p) + '</td>' +
+      '<td style="' + sc + '">' + (isFinite(s) && N > 0 ? s.toFixed(2) : '—') + '</td>' +
+    '</tr>';
+  });
+  document.getElementById('k-table').innerHTML = kHtml + '</tbody>';
+
+  // Tableau détail
+  const matName = matEl.options[matEl.selectedIndex].text;
+  document.getElementById('formula-table').innerHTML =
+    '<tr><td>Profil</td><td>' + label + '</td></tr>' +
+    '<tr><td>Note</td><td>' + note + '</td></tr>' +
+    '<tr><td>Conditions</td><td>' + currentKLabel + ' — K = ' + currentK + '</td></tr>' +
+    '<tr><td>Matériau</td><td>' + matName + '</td></tr>' +
+    '<tr><td>Module E</td><td>' + E.toLocaleString('fr-FR') + ' MPa</td></tr>' +
+    '<tr><td>Longueur L</td><td>' + L.toLocaleString('fr-FR') + ' mm</td></tr>' +
+    '<tr><td>Longueur de flambement Lf</td><td>' + Lf.toLocaleString('fr-FR') + ' mm  (K × L)</td></tr>' +
+    '<tr><td>Moment d\'inertie I min</td><td>' + fmt(I, 2) + ' mm⁴</td></tr>' +
+    (Ix !== Iy ? '<tr><td>Ix / Iy</td><td>' + fmt(Ix,2) + ' / ' + fmt(Iy,2) + ' mm⁴</td></tr>' : '') +
+    '<tr><td>Section A</td><td>' + A.toFixed(2) + ' mm²</td></tr>' +
+    '<tr><td>Rayon de giration i</td><td>' + iy.toFixed(2) + ' mm  (√I/A)</td></tr>' +
+    '<tr><td>Élancement λ</td><td>' + lam.toFixed(2) + '  (Lf / i)</td></tr>' +
+    '<tr><td>Élancement limite λp</td><td>' + lamP.toFixed(2) + '  (π√E/Re)</td></tr>' +
+    '<tr><td>Formule Euler</td><td>Pcr = π²EI / (K·L)²</td></tr>' +
+    '<tr><td>Charge critique Pcr</td><td><strong>' + fmtN(Pcr) + '</strong>  (' + (Pcr/1000).toFixed(2) + ' kN)</td></tr>' +
+    '<tr><td>Contrainte critique σcr</td><td>' + sigma_cr.toFixed(2) + ' MPa  (Pcr / A)</td></tr>' +
+    '<tr><td>Charge appliquée N</td><td>' + (N > 0 ? fmtN(N) + '  (' + (N/9.81).toFixed(1) + ' kg)' : '—') + '</td></tr>' +
+    '<tr><td>Coeff. de sécurité s</td><td>' + (isFinite(coeff) && N > 0 ? coeff.toFixed(3) : '—') + '</td></tr>';
+
+  // Schéma SVG
+  drawSchema(currentK, currentKLabel, lam);
+
+  document.getElementById('results').classList.add('visible');
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── Schéma SVG ────────────────────────────────────────────────────────────────
+function drawSchema(K, klabel, lam) {
+  const svg = document.getElementById('schema-svg');
+  const ac = '#1a3faa';
+  const W = 140, H = 200;
+  const cx = 70, top = 25, bot = 175;
+  const colH = bot - top;
+
+  let supports = '', col = '', loads = '', annotations = '';
+
+  // Colonne droite + déformée
+  col += `<line x1="${cx}" y1="${top}" x2="${cx}" y2="${bot}" stroke="#ccc" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+
+  // Déformée sinusoïdale schématique
+  const amp = 18;
+  let pts = [];
+  const steps = 40;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const y = top + t * colH;
+    let x = cx;
+    if (K === 1)   x = cx + amp * Math.sin(Math.PI * t);
+    if (K === 2)   x = cx + amp * (1 - Math.cos(Math.PI/2 * t));
+    if (K === 0.7) x = cx + amp * Math.sin(Math.PI * t) * 0.8;
+    if (K === 0.5) x = cx + amp * Math.sin(2 * Math.PI * t) * 0.6;
+    pts.push(x + ',' + y);
+  }
+  col += `<polyline points="${pts.join(' ')}" fill="none" stroke="${ac}" stroke-width="2.5" stroke-linecap="round"/>`;
+
+  // Supports selon K
+  if (K === 1) {
+    // Rotule haut + bas
+    supports += rotule(cx, top, true) + rotule(cx, bot, false);
+  } else if (K === 2) {
+    // Encastré bas, libre haut
+    supports += encast(cx, bot, false);
+    // Flèche en haut (déplacement libre)
+    supports += `<line x1="${cx}" y1="${top}" x2="${cx+8}" y2="${top}" stroke="${ac}" stroke-width="1.5" stroke-dasharray="3,2"/>`;
+  } else if (K === 0.7) {
+    // Encastré bas, rotule haut
+    supports += encast(cx, bot, false) + rotule(cx, top, true);
+  } else if (K === 0.5) {
+    // Encastré bas + haut
+    supports += encast(cx, bot, false) + encast(cx, top, true);
+  }
+
+  // Flèche charge compression en haut
+  loads += `<line x1="${cx}" y1="${top - 18}" x2="${cx}" y2="${top - 4}" stroke="${ac}" stroke-width="2"/>`;
+  loads += `<polygon points="${cx},${top} ${cx-4},${top-8} ${cx+4},${top-8}" fill="${ac}"/>`;
+  loads += `<text x="${cx}" y="${top-21}" text-anchor="middle" font-size="10" fill="${ac}" font-family="DM Sans" font-weight="600">N</text>`;
+
+  // Annotation Lf
+  const xann = cx + 38;
+  annotations += `<line x1="${xann}" y1="${top}" x2="${xann}" y2="${bot}" stroke="#bbb" stroke-width="1"/>`;
+  annotations += `<line x1="${xann-4}" y1="${top}" x2="${xann+4}" y2="${top}" stroke="#bbb" stroke-width="1"/>`;
+  annotations += `<line x1="${xann-4}" y1="${bot}" x2="${xann+4}" y2="${bot}" stroke="#bbb" stroke-width="1"/>`;
+  annotations += `<text x="${xann+6}" y="${(top+bot)/2+4}" font-size="9" fill="#999" font-family="DM Mono">Lf=K·L</text>`;
+
+  // Label K
+  annotations += `<text x="${cx}" y="${H-2}" text-anchor="middle" font-size="9" fill="var(--text2)" font-family="DM Sans">K = ${K} · λ = ${lam.toFixed(0)}</text>`;
+
+  svg.innerHTML = supports + col + loads + annotations;
+}
+
+function rotule(cx, y, top) {
+  const r = 5, dir = top ? -1 : 1;
+  return `<circle cx="${cx}" cy="${y}" r="${r}" fill="none" stroke="currentColor" stroke-width="2"/>
+          <line x1="${cx-10}" y1="${y + dir*14}" x2="${cx+10}" y2="${y + dir*14}" stroke="currentColor" stroke-width="2"/>
+          <polygon points="${cx},${y+dir*r} ${cx-7},${y+dir*14} ${cx+7},${y+dir*14}" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
+}
+
+function encast(cx, y, top) {
+  const dir = top ? -1 : 1;
+  return `<rect x="${cx-18}" y="${y + (dir > 0 ? 0 : -8)}" width="36" height="8" rx="2" fill="#444"/>
+          <line x1="${cx-18}" y1="${y + (dir>0?0:-8)}" x2="${cx-26}" y2="${y + (dir>0?8:0)}" stroke="#777" stroke-width="1.5"/>
+          <line x1="${cx-6}"  y1="${y + (dir>0?0:-8)}" x2="${cx-14}" y2="${y + (dir>0?8:0)}" stroke="#777" stroke-width="1.5"/>
+          <line x1="${cx+6}"  y1="${y + (dir>0?0:-8)}" x2="${cx-2}"  y2="${y + (dir>0?8:0)}" stroke="#777" stroke-width="1.5"/>
+          <line x1="${cx+18}" y1="${y + (dir>0?0:-8)}" x2="${cx+10}" y2="${y + (dir>0?8:0)}" stroke="#777" stroke-width="1.5"/>`;
+}
+
+onMateriau();
+</script>
+
+<footer>
+  Formule d'Euler : Pcr = π²·E·I / (K·L)² — valable pour le flambement élastique (λ ≥ λp)<br>
+  Pour λ &lt; λp, utiliser les courbes de flambement EC3 (Johnson–Ostenfeld ou Rankine). Résultats indicatifs — faire vérifier par un bureau d'études pour applications structurelles.
+</footer>
+
+<script>
+// Auto-resize: informe la page parente (WordPress) de la hauteur reelle du contenu
+function sendHeight() {
+  window.parent.postMessage({ npCalcHeight: document.body.scrollHeight }, '*');
+}
+if (window.ResizeObserver) {
+  new ResizeObserver(sendHeight).observe(document.body);
+} else {
+  window.addEventListener('resize', sendHeight);
+  setInterval(sendHeight, 1000);
+}
+window.addEventListener('load', sendHeight);
+sendHeight();
+</script>
+</body>
+</html>

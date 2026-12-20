@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Optimiseur de débit barres métal</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f5f3ef; --surface: #ffffff; --surface2: #f0ede8;
+      --border: #d8d4cc; --border2: #c5c0b8;
+      --text: #1a1917; --text2: #6b6760; --text3: #9c9890;
+      --accent: #1a3faa; --accent-dark: #122d80; --accent-light: #e6ebf8;
+      --steel: #2d4a6e; --steel-light: #e6edf5;
+      --amber: #b86a10; --amber-light: #fdf0e0;
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 2rem 1rem; }
+    .app { max-width: 960px; margin: 0 auto; }
+
+    header { margin-bottom: 2.5rem; display: flex; align-items: flex-start; gap: 1.25rem; }
+    .header-icon { width: 48px; height: 48px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+    .header-icon svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+    h1 { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+    .subtitle { font-size: 0.875rem; color: var(--text2); margin-top: 4px; }
+
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+    @media(max-width:640px){ .grid2 { grid-template-columns: 1fr; } }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; }
+    .card-title { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text2); margin-bottom: 1rem; display: flex; align-items: center; gap: 6px; }
+    .card-title::before { content: ''; width: 3px; height: 14px; background: var(--accent); border-radius: 2px; display: inline-block; }
+
+    .field { margin-bottom: 1rem; }
+    .field:last-child { margin-bottom: 0; }
+    label { display: block; font-size: 0.8rem; color: var(--text2); margin-bottom: 5px; font-weight: 500; }
+    input[type="number"], input[type="text"], select {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-family: 'DM Mono', monospace; font-size: 0.875rem; color: var(--text);
+      background: var(--bg); transition: border-color 0.15s; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); background: var(--surface); }
+    .input-suffix { display: flex; align-items: center; gap: 8px; }
+    .input-suffix input { flex: 1; }
+    .suffix-label { font-size: 0.8rem; color: var(--text3); white-space: nowrap; }
+
+    .btn { padding: 9px 16px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: all 0.15s; border: 1px solid transparent; white-space: nowrap; }
+    .btn-ghost { background: transparent; border-color: var(--border2); color: var(--text2); }
+    .btn-ghost:hover { background: var(--surface2); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { background: var(--accent-dark); }
+    .btn-calc { width: 100%; padding: 14px; font-size: 1rem; font-weight: 600; background: var(--text); color: #fff; border: none; border-radius: 10px; cursor: pointer; transition: all 0.15s; letter-spacing: -0.01em; margin-bottom: 1.5rem; }
+    .btn-calc:hover { background: #333; transform: translateY(-1px); }
+    .btn-calc:active { transform: translateY(0); }
+
+    /* Drop zone */
+    .drop-zone { border: 2px dashed var(--border2); border-radius: 10px; padding: 1.75rem 1rem; text-align: center; cursor: pointer; transition: all 0.2s; color: var(--text2); font-size: 0.875rem; }
+    .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+    .drop-zone input[type="file"] { display: none; }
+    .drop-icon { font-size: 1.75rem; margin-bottom: 5px; }
+    .drop-hint { font-size: 0.75rem; color: var(--text3); margin-top: 3px; }
+    .drop-zone.drag-over .drop-hint { color: var(--accent); }
+
+    /* Mapping */
+    .mapping-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 10px; margin-bottom: 12px; }
+
+    /* Pièces */
+    .profile-group { margin-bottom: 1rem; }
+    .profile-header { display: flex; align-items: center; justify-content: space-between; background: var(--steel-light); border: 1px solid #c2d0e0; border-radius: 10px; padding: 9px 14px; margin-bottom: 7px; }
+    .profile-name { font-family: 'DM Mono', monospace; font-weight: 500; font-size: 0.875rem; color: var(--steel); }
+    .profile-meta { font-size: 0.75rem; color: var(--text3); }
+    .pieces-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .piece-tag { display: inline-flex; align-items: center; gap: 5px; background: var(--steel-light); border: 1px solid #c2d0e0; border-radius: 6px; padding: 4px 10px; font-family: 'DM Mono', monospace; font-size: 0.78rem; color: var(--steel); }
+    .piece-tag button { background: none; border: none; cursor: pointer; color: #8fa5be; font-size: 14px; line-height: 1; padding: 0; transition: color 0.1s; }
+    .piece-tag button:hover { color: var(--accent); }
+    .empty-hint { font-size: 0.8rem; color: var(--text3); font-style: italic; padding: 4px 0; display: block; }
+
+    .manual-row { display: flex; gap: 6px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 6px; }
+    .manual-row .field { margin: 0; }
+    .hint { font-size: 0.75rem; color: var(--text3); margin-top: 5px; }
+
+    .alert { padding: 12px 16px; border-radius: 10px; font-size: 0.85rem; margin-bottom: 1rem; border: 1px solid transparent; line-height: 1.5; }
+    .alert-warn { background: var(--amber-light); border-color: #e8c080; color: var(--amber); }
+    .alert-info { background: var(--steel-light); border-color: #c2d0e0; color: var(--steel); }
+
+    /* Résultats */
+    .results { display: none; }
+    .results.visible { display: block; }
+
+    .rg-header { display: flex; align-items: baseline; gap: 10px; border-bottom: 2px solid var(--accent); padding-bottom: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
+    .rg-title { font-size: 1rem; font-weight: 600; }
+    .rg-sub { font-size: 0.8rem; color: var(--text2); }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1.25rem; }
+    @media(max-width:460px){ .stats-grid { grid-template-columns: 1fr 1fr; } }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; }
+    .stat-card.hl { background: var(--accent); border-color: var(--accent); }
+    .stat-card.hl .sv { color: #fff; }
+    .stat-card.hl .sl { color: rgba(255,255,255,0.75); }
+    .sv { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1; color: var(--text); }
+    .sl { font-size: 0.75rem; color: var(--text2); margin-top: 4px; }
+
+    .bars-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
+    .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+    .bar-num { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: var(--text3); width: 34px; flex-shrink: 0; }
+    .bar-visual { flex: 1; height: 30px; display: flex; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); background: var(--bg); min-width: 0; }
+    .seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-family: 'DM Mono', monospace; font-weight: 500; overflow: hidden; cursor: default; transition: opacity 0.12s; white-space: nowrap; }
+    .seg:hover { opacity: 0.8; }
+    .seg-waste { background: repeating-linear-gradient(45deg, var(--border), var(--border) 2px, var(--bg) 2px, var(--bg) 8px); }
+    .seg-kerf { background: #e0dcd6; }
+    .bar-info { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: var(--text3); width: 72px; flex-shrink: 0; text-align: right; }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 0.72rem; color: var(--text2); }
+    .ldot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+
+    .summary-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .summary-table th { text-align: left; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text2); padding: 8px 12px; border-bottom: 1px solid var(--border); }
+    .summary-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); font-family: 'DM Mono', monospace; font-size: 0.82rem; }
+    .summary-table tbody tr:last-child td { border-bottom: none; }
+    .summary-table tfoot td { font-weight: 600; background: var(--surface2); border-top: 1px solid var(--border); border-bottom: none; }
+    .tag-p { display: inline-block; background: var(--steel-light); color: var(--steel); border-radius: 5px; padding: 2px 8px; font-size: 0.72rem; font-family: 'DM Mono', monospace; }
+
+    .tooltip { position: fixed; background: rgba(26,25,23,0.9); color: #fff; font-family: 'DM Mono', monospace; font-size: 0.72rem; padding: 5px 10px; border-radius: 6px; pointer-events: none; z-index: 9999; display: none; white-space: nowrap; }
+
+    .sep { display: flex; align-items: center; gap: 10px; margin: 1.25rem 0; }
+    .sep::before, .sep::after { content:''; flex:1; height:1px; background: var(--border); }
+    .sep span { font-size: 0.75rem; color: var(--text3); white-space: nowrap; }
+    footer { text-align: center; margin-top: 3rem; font-size: 0.72rem; color: var(--text3); }
+  </style>
+</head>
+<body>
+
+
+<div class="app">
+
+  <header>
+    <div class="header-icon">
+      <svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line><circle cx="8" cy="6" r="2" fill="#fff" stroke="#fff"></circle><circle cx="16" cy="12" r="2" fill="#fff" stroke="#fff"></circle><circle cx="10" cy="18" r="2" fill="#fff" stroke="#fff"></circle></svg>
+    </div>
+    <div>
+      <h1>Optimiseur de débit barres métal</h1>
+      <p class="subtitle">Import CSV / Excel depuis votre logiciel · Groupement par profil · Visualisation barre par barre</p>
+    </div>
+  </header>
+
+  <!-- Paramètres + Import -->
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Barre de référence</div>
+      <div class="field">
+        <label>Longueur de la barre</label>
+        <div class="input-suffix">
+          <input type="number" id="refLen" value="6000" min="1" step="1">
+          <span class="suffix-label">mm</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Perte au trait de scie</label>
+        <div class="input-suffix">
+          <input type="number" id="kerfWidth" value="2" min="0" step="1">
+          <span class="suffix-label">mm / coupe</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Import fichier</div>
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <input type="file" id="file-input" accept=".csv,.xlsx,.xls,.txt" onchange="handleFile(this.files[0])">
+        <div class="drop-icon">📂</div>
+        <div>Cliquez ou déposez votre fichier ici</div>
+        <div class="drop-hint">CSV · Excel (.xlsx / .xls) — export de votre logiciel</div>
+      </div>
+      <div id="import-status" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- Mapping colonnes -->
+  <div class="card" id="mapping-card" style="display:none; margin-bottom:1.25rem;">
+    <div class="card-title">Correspondance des colonnes</div>
+    <div class="mapping-grid">
+      <div class="field" style="margin:0"><label>Profil / Description</label><select id="col-profile"></select></div>
+      <div class="field" style="margin:0"><label>Longueur</label><select id="col-length"></select></div>
+      <div class="field" style="margin:0"><label>Quantité</label><select id="col-qty"></select></div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-accent" onclick="applyMapping()">Appliquer l'import</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('mapping-card').style.display='none'">Annuler</button>
+    </div>
+  </div>
+
+  <!-- Liste pièces -->
+  <div class="card" style="margin-bottom:1.25rem;">
+    <div class="card-title">Pièces à débiter</div>
+    <div id="pieces-by-profile">
+      <span class="empty-hint">Importez un fichier ou ajoutez des pièces manuellement ci-dessous</span>
+    </div>
+
+    <div class="sep"><span>ajout manuel</span></div>
+
+    <div class="manual-row">
+      <div class="field" style="flex:2;min-width:120px;">
+        <label>Profil</label>
+        <input type="text" id="man-profile" placeholder="ex: 30×30×2">
+      </div>
+      <div class="field" style="flex:2;min-width:100px;">
+        <label>Longueur (mm)</label>
+        <input type="number" id="man-len" placeholder="ex: 1665" min="1" step="1">
+      </div>
+      <div class="field" style="flex:1;min-width:70px;">
+        <label>Quantité</label>
+        <input type="number" id="man-qty" value="1" min="1">
+      </div>
+      <div class="field" style="margin:0;align-self:flex-end;">
+        <button class="btn btn-accent" onclick="addManual()" style="height:39px;">+ Ajouter</button>
+      </div>
+    </div>
+
+    <div style="margin-top:8px;">
+      <button class="btn btn-ghost" onclick="clearAll()" style="font-size:0.8rem;">Tout effacer</button>
+    </div>
+  </div>
+
+  <button class="btn-calc" onclick="calculate()">Calculer l'optimisation →</button>
+
+  <!-- Résultats -->
+  <div class="results" id="results">
+    <div id="alert-zone"></div>
+    <div id="results-content"></div>
+    <div class="card" style="margin-top:1.5rem;">
+      <div class="card-title">Récapitulatif des achats</div>
+      <table class="summary-table" id="summary-table"></table>
+    </div>
+  </div>
+
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<footer>Algorithme First-Fit Decreasing par profil — résultats optimisés, non garantis minimaux dans tous les cas</footer>
+
+<script>
+let pieces = [];
+let importedRows = [], importedHeaders = [];
+
+const PALETTE = [
+  '#c84a1e','#2d4a6e','#1a7a4a','#b86a10','#7b3fa0',
+  '#1a6e6e','#8a2c2c','#2c5c8a','#5c7a1a','#6e4a0f',
+  '#3a4a8a','#8a3a5c','#2a6e4a','#6e2a2a','#4a6e2a'
+];
+
+// ── Drag & drop ──────────────────────────────────────────────────────────────
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+
+// ── Import fichier ───────────────────────────────────────────────────────────
+function handleFile(file) {
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      let rows = [];
+      if (ext === 'csv' || ext === 'txt') {
+        rows = parseCSV(e.target.result);
+      } else {
+        const wb = XLSX.read(e.target.result, { type: 'binary' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      }
+      if (rows.length < 2) { showStatus('Fichier vide ou non reconnu.', 'warn'); return; }
+      importedHeaders = rows[0].map(String);
+      importedRows = rows.slice(1).filter(r => r.some(c => String(c).trim() !== ''));
+      showStatus('✓ ' + importedRows.length + ' lignes chargées depuis "' + file.name + '"', 'ok');
+      showMappingUI();
+    } catch(err) {
+      showStatus('Erreur de lecture : ' + err.message, 'warn');
+    }
+  };
+  if (ext === 'csv' || ext === 'txt') reader.readAsText(file, 'UTF-8');
+  else reader.readAsBinaryString(file);
+}
+
+function parseCSV(text) {
+  const lines = text.trim().split(/\r?\n/);
+  const nbSemi = (text.match(/;/g) || []).length;
+  const nbComma = (text.match(/,/g) || []).length;
+  const sep = nbSemi > nbComma ? ';' : ',';
+  return lines.map(l => l.split(sep).map(c => c.replace(/^"|"$/g, '').trim()));
+}
+
+function showStatus(msg, type) {
+  document.getElementById('import-status').innerHTML =
+    '<div class="alert alert-' + (type === 'warn' ? 'warn' : 'info') + '" style="margin:0;font-size:0.8rem;">' + msg + '</div>';
+}
+
+function showMappingUI() {
+  const card = document.getElementById('mapping-card');
+  card.style.display = 'block';
+  const autoMap = {
+    'col-profile': ['description','profil','section','profile','désignation','designation','standard','type'],
+    'col-length':  ['length','longueur','lg','len','long'],
+    'col-qty':     ['qty','qté','quantite','quantité','nb','nombre','count','qte']
+  };
+  ['col-profile','col-length','col-qty'].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = '<option value="-1">— ignorer —</option>' +
+      importedHeaders.map((h, i) => '<option value="' + i + '">' + h + '</option>').join('');
+    const lower = importedHeaders.map(h => h.toLowerCase());
+    const found = lower.findIndex(h => autoMap[id].some(k => h.includes(k)));
+    if (found >= 0) sel.value = found;
+  });
+  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function applyMapping() {
+  const ci = {
+    profile: parseInt(document.getElementById('col-profile').value),
+    length:  parseInt(document.getElementById('col-length').value),
+    qty:     parseInt(document.getElementById('col-qty').value),
+  };
+  if (ci.length < 0) { alert('Veuillez sélectionner la colonne Longueur'); return; }
+  let added = 0, skipped = 0;
+  importedRows.forEach(row => {
+    const raw = String(row[ci.length]).replace(',', '.').replace(/[^\d.]/g, '');
+    const len = parseFloat(raw);
+    if (!len || len <= 0) { skipped++; return; }
+    const qty = ci.qty >= 0 ? (parseInt(row[ci.qty]) || 1) : 1;
+    const profile = ci.profile >= 0 ? String(row[ci.profile]).trim() : 'Inconnu';
+    for (let i = 0; i < qty; i++) pieces.push({ profile, len });
+    added += qty;
+  });
+  document.getElementById('mapping-card').style.display = 'none';
+  showStatus('✓ ' + added + ' pièces importées' + (skipped ? ' (' + skipped + ' lignes ignorées)' : ''), 'ok');
+  renderPieces();
+}
+
+// ── Ajout manuel ─────────────────────────────────────────────────────────────
+function addManual() {
+  const profile = document.getElementById('man-profile').value.trim() || 'Autre';
+  const len = parseFloat(document.getElementById('man-len').value);
+  const qty = parseInt(document.getElementById('man-qty').value) || 1;
+  if (!len || len <= 0) { document.getElementById('man-len').focus(); return; }
+  for (let i = 0; i < qty; i++) pieces.push({ profile, len });
+  document.getElementById('man-len').value = '';
+  document.getElementById('man-qty').value = 1;
+  document.getElementById('man-len').focus();
+  renderPieces();
+}
+document.getElementById('man-len').addEventListener('keydown', e => { if (e.key === 'Enter') addManual(); });
+
+function removePiece(idx) { pieces.splice(idx, 1); renderPieces(); }
+
+function clearAll() {
+  pieces = [];
+  renderPieces();
+  document.getElementById('results').classList.remove('visible');
+  document.getElementById('import-status').innerHTML = '';
+}
+
+// ── Rendu pièces groupées ─────────────────────────────────────────────────────
+function groupByProfile() {
+  const g = {};
+  pieces.forEach((p, i) => {
+    if (!g[p.profile]) g[p.profile] = [];
+    g[p.profile].push({ ...p, _idx: i });
+  });
+  return g;
+}
+
+function renderPieces() {
+  const wrap = document.getElementById('pieces-by-profile');
+  if (pieces.length === 0) {
+    wrap.innerHTML = '<span class="empty-hint">Aucune pièce — importez un fichier ou ajoutez manuellement</span>';
+    return;
+  }
+  const groups = groupByProfile();
+  wrap.innerHTML = Object.entries(groups).map(([prof, items]) => {
+    const totalLen = items.reduce((s, p) => s + p.len, 0);
+    const tags = items.map(p =>
+      '<div class="piece-tag">' + p.len + ' mm' +
+      '<button onclick="removePiece(' + p._idx + ')" title="Supprimer">×</button></div>'
+    ).join('');
+    return '<div class="profile-group">' +
+      '<div class="profile-header">' +
+        '<span class="profile-name">' + prof + '</span>' +
+        '<span class="profile-meta">' + items.length + ' pièce' + (items.length > 1 ? 's' : '') + ' · ' + (totalLen / 1000).toFixed(2) + ' m</span>' +
+      '</div>' +
+      '<div class="pieces-wrap">' + tags + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+// ── Algorithme FFD ────────────────────────────────────────────────────────────
+function optimizeFFD(cuts, refLen, kerf) {
+  const sorted = [...cuts].sort((a, b) => b - a);
+  const bars = [];
+  sorted.forEach(cut => {
+    let placed = false;
+    for (const bar of bars) {
+      const used = bar.reduce((s, c) => s + c, 0) + kerf * bar.length;
+      if (refLen - used >= cut + kerf) { bar.push(cut); placed = true; break; }
+    }
+    if (!placed) bars.push([cut]);
+  });
+  return bars;
+}
+
+// ── Calcul principal ──────────────────────────────────────────────────────────
+function calculate() {
+  const refLen = parseInt(document.getElementById('refLen').value);
+  const kerf   = parseInt(document.getElementById('kerfWidth').value) || 0;
+
+  if (!refLen || refLen <= 0) { alert('Longueur de référence invalide'); return; }
+  if (pieces.length === 0)   { alert('Ajoutez au moins une pièce');      return; }
+
+  const groups = groupByProfile();
+  const alertZone = document.getElementById('alert-zone');
+  const resultsContent = document.getElementById('results-content');
+  resultsContent.innerHTML = '';
+  alertZone.innerHTML = '';
+
+  let allAlerts = [];
+  let summaryRows = [];
+  let grandBars = 0, grandMat = 0, grandWaste = 0;
+
+  Object.entries(groups).forEach(([prof, items]) => {
+    const tooLong = items.filter(p => p.len > refLen);
+    if (tooLong.length) allAlerts.push(prof + ' : ' + tooLong.length + ' pièce(s) ignorée(s) > ' + refLen + ' mm');
+    const valid = items.filter(p => p.len <= refLen);
+    if (!valid.length) return;
+
+    const cuts = valid.map(p => p.len);
+    const bars  = optimizeFFD(cuts, refLen, kerf);
+
+    const totalCuts  = cuts.reduce((s, c) => s + c, 0);
+    const totalMat   = bars.length * refLen;
+    const totalWaste = bars.reduce((s, bar) => {
+      const used = bar.reduce((a, c) => a + c, 0) + kerf * bar.length;
+      return s + (refLen - used);
+    }, 0);
+    const efficiency = ((totalCuts / totalMat) * 100).toFixed(1);
+
+    grandBars  += bars.length;
+    grandMat   += totalMat;
+    grandWaste += totalWaste;
+    summaryRows.push({ prof, bars: bars.length, totalMat, totalWaste, efficiency });
+
+    // Couleurs par longueur unique
+    const uniqLens = [...new Set(cuts)].sort((a, b) => b - a);
+    const colorMap = {};
+    uniqLens.forEach((l, i) => { colorMap[l] = PALETTE[i % PALETTE.length]; });
+
+    const section = document.createElement('div');
+    section.className = 'card';
+    section.style.marginBottom = '1.25rem';
+
+    const safeId = 'prof_' + prof.replace(/[^a-z0-9]/gi, '_');
+    section.innerHTML =
+      '<div class="rg-header">' +
+        '<span class="rg-title">' + prof + '</span>' +
+        '<span class="rg-sub">' + bars.length + ' barre' + (bars.length > 1 ? 's' : '') +
+          ' · ' + efficiency + '% rendement · ' + (totalWaste / 1000).toFixed(2) + ' m de chute</span>' +
+      '</div>' +
+      '<div class="stats-grid">' +
+        '<div class="stat-card hl"><div class="sv">' + bars.length + '</div><div class="sl">barres à acheter</div></div>' +
+        '<div class="stat-card"><div class="sv">' + efficiency + '%</div><div class="sl">rendement matière</div></div>' +
+        '<div class="stat-card"><div class="sv">' + (totalWaste / 1000).toFixed(2) + ' m</div><div class="sl">chute totale</div></div>' +
+      '</div>' +
+      '<div class="bars-section">' +
+        '<div class="card-title" style="margin-bottom:.75rem">Détail barre par barre</div>' +
+        '<div id="bd_' + safeId + '"></div>' +
+        '<div class="legend" id="lg_' + safeId + '"></div>' +
+      '</div>';
+
+    resultsContent.appendChild(section);
+
+    const barsDiv   = section.querySelector('#bd_' + safeId);
+    const legendDiv = section.querySelector('#lg_' + safeId);
+
+    bars.forEach((bar, bi) => {
+      const used  = bar.reduce((s, c) => s + c, 0) + kerf * bar.length;
+      const waste = refLen - used;
+
+      const row    = document.createElement('div'); row.className = 'bar-row';
+      const num    = document.createElement('div'); num.className = 'bar-num'; num.textContent = '#' + (bi + 1);
+      const visual = document.createElement('div'); visual.className = 'bar-visual';
+
+      bar.forEach((cut, ci) => {
+        const seg = document.createElement('div');
+        seg.className = 'seg';
+        seg.style.cssText = 'width:' + (cut / refLen * 100).toFixed(3) + '%;background:' + colorMap[cut] + ';color:#fff';
+        if (cut / refLen > 0.07) seg.textContent = cut;
+        seg.addEventListener('mouseenter', e => showTip(e, cut + ' mm'));
+        seg.addEventListener('mousemove', moveTip);
+        seg.addEventListener('mouseleave', hideTip);
+        visual.appendChild(seg);
+
+        if (kerf > 0 && ci < bar.length - 1) {
+          const ks = document.createElement('div');
+          ks.className = 'seg seg-kerf';
+          ks.style.width = (kerf / refLen * 100).toFixed(3) + '%';
+          ks.addEventListener('mouseenter', e => showTip(e, 'Trait de scie : ' + kerf + ' mm'));
+          ks.addEventListener('mousemove', moveTip);
+          ks.addEventListener('mouseleave', hideTip);
+          visual.appendChild(ks);
+        }
+      });
+
+      if (waste > 0) {
+        const ws = document.createElement('div');
+        ws.className = 'seg seg-waste';
+        ws.style.width = (waste / refLen * 100).toFixed(3) + '%';
+        ws.addEventListener('mouseenter', e => showTip(e, 'Chute : ' + waste + ' mm'));
+        ws.addEventListener('mousemove', moveTip);
+        ws.addEventListener('mouseleave', hideTip);
+        visual.appendChild(ws);
+      }
+
+      const info = document.createElement('div');
+      info.className = 'bar-info';
+      info.textContent = waste > 0 ? waste + ' mm' : '✓';
+
+      row.appendChild(num); row.appendChild(visual); row.appendChild(info);
+      barsDiv.appendChild(row);
+    });
+
+    // Légende
+    let lgHtml = uniqLens.slice(0, 12).map(l => {
+      const cnt = cuts.filter(c => c === l).length;
+      return '<div class="legend-item"><div class="ldot" style="background:' + colorMap[l] + '"></div>' + l + ' mm ×' + cnt + '</div>';
+    }).join('');
+    if (kerf > 0) lgHtml += '<div class="legend-item"><div class="ldot" style="background:#e0dcd6;border:1px solid #ccc"></div>Trait de scie</div>';
+    lgHtml += '<div class="legend-item"><div class="ldot" style="background:repeating-linear-gradient(45deg,#ccc,#ccc 2px,#f5f3ef 2px,#f5f3ef 8px)"></div>Chute</div>';
+    legendDiv.innerHTML = lgHtml;
+  });
+
+  // Alertes
+  if (allAlerts.length) {
+    alertZone.innerHTML = '<div class="alert alert-warn">⚠ Pièces ignorées (longueur > barre de référence) :<br>' +
+      allAlerts.map(a => '· ' + a).join('<br>') + '</div>';
+  }
+
+  // Tableau récap
+  const grandEff = grandMat > 0 ? (((grandMat - grandWaste) / grandMat) * 100).toFixed(1) : '—';
+  document.getElementById('summary-table').innerHTML =
+    '<thead><tr><th>Profil</th><th>Barres à acheter</th><th>Matière totale</th><th>Chute totale</th><th>Rendement</th></tr></thead>' +
+    '<tbody>' + summaryRows.map(r =>
+      '<tr>' +
+        '<td><span class="tag-p">' + r.prof + '</span></td>' +
+        '<td>' + r.bars + ' barre' + (r.bars > 1 ? 's' : '') + '</td>' +
+        '<td>' + (r.totalMat / 1000).toFixed(2) + ' m</td>' +
+        '<td>' + (r.totalWaste / 1000).toFixed(2) + ' m</td>' +
+        '<td>' + r.efficiency + '%</td>' +
+      '</tr>'
+    ).join('') + '</tbody>' +
+    '<tfoot><tr>' +
+      '<td>TOTAL</td>' +
+      '<td>' + grandBars + ' barre' + (grandBars > 1 ? 's' : '') + '</td>' +
+      '<td>' + (grandMat / 1000).toFixed(2) + ' m</td>' +
+      '<td>' + (grandWaste / 1000).toFixed(2) + ' m</td>' +
+      '<td>' + grandEff + '%</td>' +
+    '</tr></tfoot>';
+
+  document.getElementById('results').classList.add('visible');
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── Tooltip ───────────────────────────────────────────────────────────────────
+const tipEl = document.getElementById('tooltip');
+function showTip(e, text) { tipEl.textContent = text; tipEl.style.display = 'block'; moveTip(e); }
+function moveTip(e) { tipEl.style.left = (e.clientX + 12) + 'px'; tipEl.style.top = (e.clientY - 30) + 'px'; }
+function hideTip() { tipEl.style.display = 'none'; }
+
+renderPieces();
+</script>
+
+<script>
+// Auto-resize: informe la page parente (WordPress) de la hauteur reelle du contenu
+function sendHeight() {
+  window.parent.postMessage({ npCalcHeight: document.body.scrollHeight }, '*');
+}
+if (window.ResizeObserver) {
+  new ResizeObserver(sendHeight).observe(document.body);
+} else {
+  window.addEventListener('resize', sendHeight);
+  setInterval(sendHeight, 1000);
+}
+window.addEventListener('load', sendHeight);
+sendHeight();
+</script>
+</body>
+</html>

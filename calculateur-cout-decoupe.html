@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculateur de coût de découpe — Plasma / Laser</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg:#f5f3ef;--surface:#fff;--surface2:#f0ede8;--border:#d8d4cc;--border2:#c5c0b8;
+--text:#1a1917;--text2:#6b6760;--text3:#9c9890;
+--accent:#1a3faa;--accent-dark:#122d80;--accent-light:#e6ebf8;
+--green:#1a7a4a;--green-light:#e3f5ec;--amber:#b86a10;--amber-light:#fdf0e0;
+--red:#b03030;--red-light:#faeaea
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:2rem 1rem}
+.app{max-width:900px;margin:0 auto}
+header{margin-bottom:2.5rem;display:flex;align-items:flex-start;gap:1.25rem}
+.header-icon{width:48px;height:48px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+h1{font-size:1.6rem;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.subtitle{font-size:.875rem;color:var(--text2);margin-top:4px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:1.25rem}
+.card-title{font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);margin-bottom:1.1rem;display:flex;align-items:center;gap:6px}
+.card-title::before{content:'';width:3px;height:14px;background:var(--accent);border-radius:2px;display:inline-block}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem}
+.grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:1rem}
+@media(max-width:640px){.grid2,.grid3,.grid4{grid-template-columns:1fr}}
+.field label{display:block;font-size:.8rem;color:var(--text2);margin-bottom:5px;font-weight:500}
+.label-unit{font-weight:400;color:var(--text3);font-size:.75rem;margin-left:3px}
+input[type=number],select{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-family:'DM Mono',monospace;font-size:.875rem;color:var(--text);background:var(--bg);outline:none;appearance:none}
+input:focus,select:focus{border-color:var(--accent);background:var(--surface)}
+.choice-group{display:flex;gap:8px;flex-wrap:wrap}
+.choice-btn{flex:1;min-width:130px;padding:12px 8px;border:1px solid var(--border2);border-radius:10px;background:var(--bg);cursor:pointer;text-align:center;transition:all .15s;font-family:'DM Sans';font-size:.82rem;color:var(--text2)}
+.choice-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
+.choice-btn.active{border-color:var(--accent);background:var(--accent-light);color:var(--accent);font-weight:600}
+.choice-btn svg{display:block;margin:0 auto 6px}
+.btn-calc{width:100%;padding:14px;font-size:1rem;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:10px;cursor:pointer;transition:.15s;margin-bottom:1.5rem}
+.btn-calc:hover{background:var(--accent-dark);transform:translateY(-1px)}
+.results{display:none}.results.visible{display:block}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.25rem}
+@media(max-width:700px){.stats-grid{grid-template-columns:1fr 1fr}}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem}
+.stat-card.hl{background:var(--accent);border-color:var(--accent)}
+.stat-card.hl .sv,.stat-card.hl .sl{color:#fff}.stat-card.hl .sl{opacity:.75}
+.stat-card.ok{background:var(--green-light);border-color:#90d0aa}.stat-card.ok .sv{color:var(--green)}
+.sv{font-size:1.45rem;font-weight:600;letter-spacing:-.03em;line-height:1;color:var(--text);font-family:'DM Mono'}
+.sl{font-size:.72rem;color:var(--text2);margin-top:5px}
+.alert{padding:12px 16px;border-radius:10px;font-size:.85rem;margin-bottom:1rem;border:1px solid transparent;line-height:1.5}
+.alert-ok{background:var(--green-light);border-color:#90d0aa;color:var(--green)}
+.alert-danger{background:var(--red-light);border-color:#e0a0a0;color:var(--red)}
+.breakdown{width:100%;border-collapse:collapse;font-size:.82rem}
+.breakdown td{padding:9px 12px;border-bottom:1px solid var(--border)}
+.breakdown td:first-child{color:var(--text2)}
+.breakdown td:last-child{text-align:right;font-family:'DM Mono'}
+.breakdown tr.total td{font-weight:700;border-top:2px solid var(--border);border-bottom:0;font-size:.95rem}
+.breakdown tr.margin td{color:var(--green)}
+.note{font-size:.75rem;color:var(--text3);line-height:1.55;margin-top:12px}
+.help{font-size:.74rem;color:var(--text3);line-height:1.5;margin-top:6px}
+#gas-row,#custom-rho-row{display:none}
+footer{text-align:center;margin-top:3rem;font-size:.72rem;color:var(--text3);line-height:1.6}
+@media(max-width:520px){body{padding:1.25rem .75rem}header{margin-bottom:1.5rem}.card{padding:1.15rem}.stats-grid{grid-template-columns:1fr 1fr}.sv{font-size:1.15rem}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="header-icon">
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+      <path d="M7 21h12M9 17h8M10 13h6M13 3v5M9 8l4-5 4 5M13 8v5"/>
+      <path d="M7 21l2-4h8l2 4"/>
+    </svg>
+  </div>
+  <div>
+    <h1>Calculateur de coût de découpe</h1>
+    <p class="subtitle">Plasma ou laser → matière, temps machine, consommables, marge et prix de vente</p>
+  </div>
+</header>
+
+<div class="card">
+  <div class="card-title">Procédé de découpe</div>
+  <div class="choice-group">
+    <button class="choice-btn active" data-process="plasma" onclick="setProcess(this)">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M16 4v10M11 9l5-5 5 5M9 15h14M12 15l-3 9h14l-3-9"/>
+        <path d="M13 24l-2 4M19 24l2 4"/>
+      </svg>
+      Plasma
+    </button>
+    <button class="choice-btn" data-process="laser" onclick="setProcess(this)">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M5 16h13M15 12l8 4-8 4zM23 8l4-4M23 24l4 4"/>
+      </svg>
+      Laser
+    </button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">Matière & dimensions</div>
+  <div class="grid4">
+    <div class="field">
+      <label>Matériau</label>
+      <select id="material">
+        <option value="7850">Acier S235 / S355</option>
+        <option value="8000">Inox</option>
+        <option value="2700">Aluminium</option>
+        <option value="8500">Laiton</option>
+        <option value="8960">Cuivre</option>
+        <option value="custom">Personnalisé</option>
+      </select>
+    </div>
+    <div class="field" id="custom-rho-row">
+      <label>Masse volumique <span class="label-unit">kg/m³</span></label>
+      <input id="rho" type="number" value="7850" min="1" step="10">
+    </div>
+    <div class="field">
+      <label>Épaisseur <span class="label-unit">mm</span></label>
+      <input id="thickness" type="number" value="10" min=".1" step=".1">
+    </div>
+    <div class="field">
+      <label>Surface d'une pièce <span class="label-unit">mm²</span></label>
+      <input id="area" type="number" value="100000" min="1" step="100">
+    </div>
+    <div class="field">
+      <label>Longueur de coupe / pièce <span class="label-unit">mm</span></label>
+      <input id="cutLength" type="number" value="1200" min="1" step="1">
+      <div class="help">Longueur totale du contour à couper, hors déplacements.</div>
+    </div>
+    <div class="field">
+      <label>Nombre de perçages <span class="label-unit">/ pièce</span></label>
+      <input id="piercings" type="number" value="6" min="0" step="1">
+    </div>
+    <div class="field">
+      <label>Quantité <span class="label-unit">pièces</span></label>
+      <input id="qty" type="number" value="1" min="1" step="1">
+    </div>
+    <div class="field">
+      <label>Taux de chute matière <span class="label-unit">%</span></label>
+      <input id="waste" type="number" value="15" min="0" max="90" step="1">
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">Prix matière</div>
+  <div class="grid3">
+    <div class="field">
+      <label>Prix matière <span class="label-unit">€/kg</span></label>
+      <input id="materialPrice" type="number" value="1.20" min="0" step=".01">
+    </div>
+    <div class="field">
+      <label>Forfait matière / minimum <span class="label-unit">€</span></label>
+      <input id="materialMin" type="number" value="0" min="0" step="1">
+    </div>
+    <div class="field">
+      <label>Temps de préparation <span class="label-unit">min / commande</span></label>
+      <input id="setup" type="number" value="10" min="0" step="1">
+    </div>
+  </div>
+  <p class="help">Le coût matière est calculé sur la masse des pièces, majorée du taux de chute. Le minimum matière peut servir à couvrir une petite tôle ou une chute non valorisable.</p>
+</div>
+
+<div class="card">
+  <div class="card-title">Paramètres machine</div>
+  <div class="grid4">
+    <div class="field">
+      <label>Vitesse de coupe <span class="label-unit">mm/min</span></label>
+      <input id="speed" type="number" value="1800" min="1" step="50">
+    </div>
+    <div class="field">
+      <label>Temps de perçage <span class="label-unit">s / perçage</span></label>
+      <input id="pierceTime" type="number" value="2.5" min="0" step=".1">
+    </div>
+    <div class="field">
+      <label>Déplacements / manutention <span class="label-unit">%</span></label>
+      <input id="travel" type="number" value="20" min="0" max="200" step="5">
+    </div>
+    <div class="field">
+      <label>Coût machine <span class="label-unit">€/h</span></label>
+      <input id="machineRate" type="number" value="65" min="0" step="1">
+    </div>
+    <div class="field">
+      <label>Consommables découpe <span class="label-unit">€/h</span></label>
+      <input id="consumableHour" type="number" value="8" min="0" step=".5">
+    </div>
+    <div class="field">
+      <label>Consommable / perçage <span class="label-unit">€</span></label>
+      <input id="consumablePierce" type="number" value="0.10" min="0" step=".01">
+    </div>
+    <div class="field" id="gas-row">
+      <label>Gaz / coût additionnel <span class="label-unit">€/h</span></label>
+      <input id="gasHour" type="number" value="6" min="0" step=".5">
+    </div>
+    <div class="field">
+      <label>Rendement machine <span class="label-unit">%</span></label>
+      <input id="efficiency" type="number" value="90" min="1" max="100" step="1">
+    </div>
+  </div>
+  <p class="help">Les valeurs par défaut sont volontairement modifiables : elles servent de base de chiffrage, pas de tarif universel.</p>
+</div>
+
+<div class="card">
+  <div class="card-title">Finition & commercial</div>
+  <div class="grid4">
+    <div class="field">
+      <label>Ébavurage / finition <span class="label-unit">min / pièce</span></label>
+      <input id="finishMin" type="number" value="1" min="0" step=".5">
+    </div>
+    <div class="field">
+      <label>Taux main-d'œuvre <span class="label-unit">€/h</span></label>
+      <input id="laborRate" type="number" value="45" min="0" step="1">
+    </div>
+    <div class="field">
+      <label>Frais fixes commande <span class="label-unit">€</span></label>
+      <input id="fixed" type="number" value="8" min="0" step="1">
+    </div>
+    <div class="field">
+      <label>Marge commerciale <span class="label-unit">%</span></label>
+      <input id="margin" type="number" value="25" min="0" max="99" step="1">
+    </div>
+  </div>
+</div>
+
+<button class="btn-calc" onclick="calculate()">Calculer le prix →</button>
+
+<div class="results" id="results">
+  <div id="alert-zone"></div>
+
+  <div class="stats-grid" id="stats-grid"></div>
+
+  <div class="card">
+    <div class="card-title">Décomposition du prix</div>
+    <table class="breakdown" id="breakdown"></table>
+    <p class="note">Le prix de vente est calculé par application de la marge au coût de revient : prix = coût / (1 − marge). Cela correspond à une marge réelle sur le prix de vente, et non à une simple majoration.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Temps de fabrication</div>
+    <table class="breakdown" id="time-table"></table>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Détail matière</div>
+    <table class="breakdown" id="material-table"></table>
+  </div>
+</div>
+
+<footer>
+  Estimation de coût : le résultat dépend notamment de la vitesse réellement tenue, du nombre de pierçages,
+  du taux de chute, du coût machine et des consommables.<br>
+  Pour un devis industriel, remplacer les valeurs par défaut par vos coûts et paramètres réels.
+</footer>
+
+</div>
+
+<script>
+let process='plasma';
+
+function $(id){return document.getElementById(id)}
+function n(id){return parseFloat($(id).value)||0}
+function fmt(v,d=2){return v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function euro(v){return fmt(v,2)+' €'}
+
+function setProcess(btn){
+  document.querySelectorAll('.choice-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  process=btn.dataset.process;
+  if(process==='plasma'){
+    $('speed').value=1800;$('pierceTime').value=2.5;$('consumableHour').value=8;$('consumablePierce').value=.10;$('gasHour').value=0;
+    $('gas-row').style.display='none';
+  }else{
+    $('speed').value=3000;$('pierceTime').value=1.0;$('consumableHour').value=5;$('consumablePierce').value=.03;$('gasHour').value=6;
+    $('gas-row').style.display='';
+  }
+}
+$('material').addEventListener('change',()=>{
+  $('custom-rho-row').style.display=$('material').value==='custom'?'':'none';
+});
+
+function calculate(){
+  const alert=$('alert-zone'); alert.innerHTML='';
+  const t=n('thickness'), area=n('area'), cut=n('cutLength'), qty=Math.max(1,Math.round(n('qty')));
+  const pierce=Math.max(0,Math.round(n('piercings'))), waste=n('waste')/100;
+  const rho=$('material').value==='custom'?n('rho'):n('material');
+  const matPrice=n('materialPrice'), materialMin=n('materialMin');
+
+  if(t<=0||area<=0||cut<=0||rho<=0){
+    alert.innerHTML='<div class="alert alert-danger">⚠ Vérifiez l’épaisseur, la surface, la longueur de coupe et la masse volumique.</div>';
+    return;
+  }
+
+  // Masse = surface (mm²) × épaisseur (mm) × rho (kg/m³) × 1e-9
+  const massPiece=area*t*rho*1e-9;
+  const massParts=massPiece*qty;
+  const massWithWaste=massParts*(1+waste);
+  const materialCost=Math.max(materialMin,massWithWaste*matPrice);
+
+  const speed=n('speed');
+  const cuttingMinPerPiece=cut/speed;
+  const piercingMinPerPiece=pierce*n('pierceTime')/60;
+  const baseMachineMinPerPiece=cuttingMinPerPiece+piercingMinPerPiece;
+  const machineMinPerPiece=baseMachineMinPerPiece*(1+n('travel')/100);
+  const totalMachineMin=machineMinPerPiece*qty;
+  const effectiveMachineMin=totalMachineMin/(Math.max(1,n('efficiency'))/100);
+
+  const machineCost=effectiveMachineMin/60*n('machineRate');
+  const consumableCost=effectiveMachineMin/60*n('consumableHour')+pierce*qty*n('consumablePierce');
+  const gasCost=process==='laser'?effectiveMachineMin/60*n('gasHour'):0;
+
+  const setupCost=n('setup')/60*n('laborRate');
+  const finishCost=qty*n('finishMin')/60*n('laborRate');
+  const laborCost=setupCost+finishCost;
+  const fixed=n('fixed');
+
+  const cost=materialCost+machineCost+consumableCost+gasCost+laborCost+fixed;
+  const margin=Math.min(99,n('margin'))/100;
+  const sale=cost/(1-margin);
+  const saleUnit=sale/qty;
+  const profit=sale-cost;
+
+  const totalHours=effectiveMachineMin/60;
+  const totalTimeMin=effectiveMachineMin+n('setup')+qty*n('finishMin');
+
+  $('stats-grid').innerHTML=
+    `<div class="stat-card hl"><div class="sv">${euro(sale)}</div><div class="sl">Prix de vente total</div></div>`+
+    `<div class="stat-card ok"><div class="sv">${euro(saleUnit)}</div><div class="sl">Prix / pièce</div></div>`+
+    `<div class="stat-card"><div class="sv">${fmt(totalTimeMin,1)} min</div><div class="sl">Temps total estimé</div></div>`+
+    `<div class="stat-card"><div class="sv">${fmt(massParts,2)} kg</div><div class="sl">Masse des pièces</div></div>`;
+
+  $('breakdown').innerHTML=
+    row('Matière',materialCost)+
+    row('Temps machine',machineCost)+
+    row('Consommables',consumableCost+gasCost)+
+    row('Main-d’œuvre / préparation',laborCost)+
+    row('Frais fixes',fixed)+
+    `<tr class="total"><td>Coût de revient</td><td>${euro(cost)}</td></tr>`+
+    `<tr class="margin"><td>Marge commerciale (${fmt(margin*100,0)} %)</td><td>+ ${euro(profit)}</td></tr>`+
+    `<tr class="total"><td>PRIX DE VENTE</td><td>${euro(sale)}</td></tr>`;
+
+  $('time-table').innerHTML=
+    rowText('Procédé',process==='plasma'?'Plasma':'Laser')+
+    rowText('Coupe pure / pièce',fmt(cuttingMinPerPiece,2)+' min')+
+    rowText('Perçages / pièce',fmt(piercingMinPerPiece,2)+' min')+
+    rowText('Déplacements / manutention',fmt(machineMinPerPiece-baseMachineMinPerPiece,2)+' min / pièce')+
+    rowText('Temps machine total',fmt(effectiveMachineMin,2)+' min ('+fmt(totalHours,2)+' h)')+
+    rowText('Préparation',fmt(n('setup'),1)+' min')+
+    rowText('Finition',fmt(qty*n('finishMin'),1)+' min')+
+    rowText('Temps total',fmt(totalTimeMin,2)+' min');
+
+  const matName=$('material').options[$('material').selectedIndex].text.split(' — ')[0];
+  $('material-table').innerHTML=
+    rowText('Matière',matName)+
+    rowText('Épaisseur',fmt(t,1)+' mm')+
+    rowText('Surface / pièce',fmt(area,0)+' mm²')+
+    rowText('Masse / pièce',fmt(massPiece,3)+' kg')+
+    rowText('Masse des pièces',fmt(massParts,3)+' kg')+
+    rowText('Chute appliquée',fmt(waste*100,0)+' %')+
+    rowText('Masse valorisée matière',fmt(massWithWaste,3)+' kg')+
+    rowText('Prix matière',euro(matPrice)+' / kg')+
+    rowText('Coût matière retenu',euro(materialCost));
+
+  alert.innerHTML=`<div class="alert alert-ok">✓ ${process==='plasma'?'Plasma':'Laser'} — ${qty} pièce${qty>1?'s':''} → estimation de <strong>${euro(saleUnit)} / pièce</strong>, soit <strong>${euro(sale)}</strong> au total.</div>`;
+  $('results').classList.add('visible');
+  $('results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function row(label,value){
+  return `<tr><td>${label}</td><td>${euro(value)}</td></tr>`;
+}
+function rowText(label,value){
+  return `<tr><td>${label}</td><td>${value}</td></tr>`;
+}
+
+setProcess(document.querySelector('[data-process="plasma"]'));
+calculate();
+
+function sendHeight(){
+  window.parent.postMessage({npCalcHeight:document.body.scrollHeight},'*');
+}
+if(window.ResizeObserver)new ResizeObserver(sendHeight).observe(document.body);
+else{window.addEventListener('resize',sendHeight);setInterval(sendHeight,1000)}
+window.addEventListener('load',sendHeight);sendHeight();
+</script>
+</body>
+</html>

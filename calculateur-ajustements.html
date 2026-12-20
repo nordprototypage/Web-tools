@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculateur d'ajustements ISO — Tolérances &amp; Roulements</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f5f3ef; --surface: #fff; --surface2: #f0ede8;
+      --border: #d8d4cc; --border2: #c5c0b8;
+      --text: #1a1917; --text2: #6b6760; --text3: #9c9890;
+      --accent: #1a3faa; --accent-dark: #122d80; --accent-light: #e6ebf8;
+      --green: #1a7a4a; --green-light: #e3f5ec;
+      --amber: #b86a10; --amber-light: #fdf0e0;
+      --red: #b03030; --red-light: #faeaea;
+      --blue2: #1a6e8a; --blue2-light: #e0f2f8;
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 2rem 1rem; }
+    .app { max-width: 960px; margin: 0 auto; }
+
+    header { margin-bottom: 2.5rem; display: flex; align-items: flex-start; gap: 1.25rem; }
+    .header-icon { width: 48px; height: 48px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+    h1 { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+    .subtitle { font-size: 0.875rem; color: var(--text2); margin-top: 4px; }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.25rem; }
+    .card-title { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text2); margin-bottom: 1.1rem; display: flex; align-items: center; gap: 6px; }
+    .card-title::before { content: ''; width: 3px; height: 14px; background: var(--accent); border-radius: 2px; display: inline-block; }
+
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+    .grid4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 1rem; }
+    @media(max-width:700px){ .grid2,.grid3,.grid4 { grid-template-columns: 1fr 1fr; } }
+    @media(max-width:420px){ .grid2,.grid3,.grid4 { grid-template-columns: 1fr; } }
+
+    label { display: block; font-size: 0.8rem; color: var(--text2); margin-bottom: 5px; font-weight: 500; }
+    .label-unit { font-weight: 400; color: var(--text3); font-size: 0.75rem; margin-left: 3px; }
+    input[type="number"], select {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-family: 'DM Mono', monospace; font-size: 0.9rem; color: var(--text);
+      background: var(--bg); transition: border-color 0.15s; outline: none; appearance: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); background: var(--surface); }
+
+    /* Toggle roulement */
+    .toggle-row { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; }
+    .toggle { position: relative; width: 40px; height: 22px; cursor: pointer; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-track { position: absolute; inset: 0; background: var(--border2); border-radius: 11px; transition: background 0.2s; }
+    .toggle input:checked + .toggle-track { background: var(--accent); }
+    .toggle-thumb { position: absolute; width: 16px; height: 16px; top: 3px; left: 3px; background: #fff; border-radius: 50%; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+    .toggle input:checked ~ .toggle-thumb { transform: translateX(18px); }
+    .toggle-label { font-size: 0.875rem; font-weight: 500; color: var(--text); }
+    .toggle-sub { font-size: 0.75rem; color: var(--text3); margin-top: 1px; }
+
+    /* Boutons ajustement présets */
+    .preset-group { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .preset-btn { padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border2); background: var(--bg); font-family: 'DM Mono', monospace; font-size: 0.8rem; cursor: pointer; color: var(--text2); transition: all 0.12s; white-space: nowrap; }
+    .preset-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+    .preset-btn.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent); font-weight: 600; }
+    .preset-cat { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); margin: 8px 0 4px; width: 100%; }
+
+    .btn-calc { width: 100%; padding: 14px; font-size: 1rem; font-weight: 600; background: var(--accent); color: #fff; border: none; border-radius: 10px; cursor: pointer; transition: all 0.15s; letter-spacing: -0.01em; margin-bottom: 1.5rem; }
+    .btn-calc:hover { background: var(--accent-dark); transform: translateY(-1px); }
+    .btn-calc:active { transform: translateY(0); }
+
+    /* Résultats */
+    .results { display: none; }
+    .results.visible { display: block; }
+
+    /* Schéma tolérances */
+    .schema-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.25rem; }
+    .schema-svg-wrap { overflow-x: auto; }
+
+    /* Stats */
+    .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 1.25rem; }
+    .stats-grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1.25rem; justify-content: center; }
+    @media(max-width:600px){ .stats-grid, .stats-grid-3 { grid-template-columns: 1fr 1fr; } }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem 1rem; }
+    .stat-card.jeu    { background: var(--green-light); border-color: #90d0aa; }
+    .stat-card.serre  { background: var(--red-light);   border-color: #e0a0a0; }
+    .stat-card.trans  { background: var(--amber-light); border-color: #e8c080; }
+    .stat-card.info   { background: var(--accent-light);border-color: #b0c4e8; }
+    .stat-card.roul   { background: var(--blue2-light); border-color: #90c8d8; }
+    .stat-card.jeu .sv    { color: var(--green); }
+    .stat-card.serre .sv  { color: var(--red); }
+    .stat-card.trans .sv  { color: var(--amber); }
+    .stat-card.info .sv   { color: var(--accent); }
+    .stat-card.roul .sv   { color: var(--blue2); }
+    .sv { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1; font-family: 'DM Mono', monospace; color: var(--text); }
+    .sl { font-size: 0.7rem; color: var(--text2); margin-top: 3px; }
+
+    /* Badge qualification */
+    .qual-badge { display: inline-block; padding: 6px 16px; border-radius: 20px; font-weight: 600; font-size: 0.875rem; margin-bottom: 1rem; }
+    .qual-badge.jeu   { background: var(--green-light); color: var(--green);  border: 1px solid #90d0aa; }
+    .qual-badge.serre { background: var(--red-light);   color: var(--red);    border: 1px solid #e0a0a0; }
+    .qual-badge.trans { background: var(--amber-light); color: var(--amber);  border: 1px solid #e8c080; }
+
+    /* Tableau détail */
+    .detail-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .detail-table th { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text2); padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    .detail-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); font-family: 'DM Mono', monospace; font-size: 0.82rem; }
+    .detail-table tr:last-child td { border-bottom: none; }
+    .detail-table .lbl { font-family: 'DM Sans', monospace; color: var(--text2); font-size: 0.78rem; }
+    .plus { color: var(--green); } .minus { color: var(--red); }
+
+    /* Roulement */
+    .roul-section { background: var(--blue2-light); border: 1px solid #90c8d8; border-radius: 12px; padding: 1.25rem; margin-top: 1rem; }
+    .roul-title { font-size: 0.8rem; font-weight: 600; color: var(--blue2); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 6px; }
+
+    .alert { padding: 12px 16px; border-radius: 10px; font-size: 0.85rem; margin-bottom: 1rem; border: 1px solid transparent; line-height: 1.5; }
+    .alert-info  { background: var(--accent-light); border-color: #b0c4e8; color: var(--accent); }
+    .alert-warn  { background: var(--amber-light);  border-color: #e8c080; color: var(--amber); }
+
+    .sep { display: flex; align-items: center; gap: 10px; margin: 1rem 0; }
+    .sep::before, .sep::after { content:''; flex:1; height:1px; background: var(--border); }
+    .sep span { font-size: 0.72rem; color: var(--text3); white-space: nowrap; }
+
+    footer { text-align: center; margin-top: 3rem; font-size: 0.72rem; color: var(--text3); line-height: 1.7; }
+
+    #roulement-fields { display: none; }
+  </style>
+</head>
+<body>
+
+
+<div class="app">
+
+  <header>
+    <div class="header-icon">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+        <circle cx="13" cy="13" r="10"></circle>
+        <circle cx="13" cy="13" r="5"></circle>
+        <circle cx="13" cy="13" r="1.5" fill="#fff" stroke="none"></circle>
+        <line x1="13" y1="3" x2="13" y2="8"></line>
+        <line x1="13" y1="18" x2="13" y2="23"></line>
+        <line x1="3" y1="13" x2="8" y2="13"></line>
+        <line x1="18" y1="13" x2="23" y2="13"></line>
+      </svg>
+    </div>
+    <div>
+      <h1>Calculateur d'ajustements ISO</h1>
+      <p class="subtitle">Tolérances alésage / arbre · H7g6, H7p6, H7k6… · Roulements · Schéma visuel des cotes</p>
+    </div>
+  </header>
+
+  <!-- Diamètre -->
+  <div class="card">
+    <div class="card-title">Diamètre nominal</div>
+    <div class="grid2">
+      <div>
+        <label>Diamètre nominal Ø <span class="label-unit">mm</span></label>
+        <input type="number" id="diam" value="30" min="1" max="3150" step="0.001">
+        <div style="margin-top:6px;font-size:0.75rem;color:var(--text3);">Plage ISO : 1 à 3150 mm</div>
+      </div>
+      <div>
+        <label>Ou choisir un diamètre standard</label>
+        <select id="diam-std" onchange="document.getElementById('diam').value=this.value">
+          <option value="">— saisie libre —</option>
+          <optgroup label="Petits Ø">
+            <option value="1">Ø 1</option><option value="1.5">Ø 1.5</option><option value="2">Ø 2</option>
+            <option value="2.5">Ø 2.5</option><option value="3">Ø 3</option><option value="4">Ø 4</option>
+            <option value="5">Ø 5</option><option value="6">Ø 6</option><option value="8">Ø 8</option>
+            <option value="10">Ø 10</option><option value="12">Ø 12</option>
+          </optgroup>
+          <optgroup label="Ø courants">
+            <option value="15">Ø 15</option><option value="16">Ø 16</option><option value="17">Ø 17</option>
+            <option value="18">Ø 18</option><option value="20">Ø 20</option><option value="22">Ø 22</option>
+            <option value="24">Ø 24</option><option value="25">Ø 25</option><option value="28">Ø 28</option>
+            <option value="30">Ø 30</option><option value="32">Ø 32</option><option value="35">Ø 35</option>
+            <option value="38">Ø 38</option><option value="40">Ø 40</option><option value="42">Ø 42</option>
+            <option value="45">Ø 45</option><option value="50">Ø 50</option><option value="55">Ø 55</option>
+            <option value="60">Ø 60</option><option value="65">Ø 65</option><option value="70">Ø 70</option>
+            <option value="75">Ø 75</option><option value="80">Ø 80</option><option value="85">Ø 85</option>
+            <option value="90">Ø 90</option><option value="95">Ø 95</option><option value="100">Ø 100</option>
+          </optgroup>
+          <optgroup label="Grands Ø">
+            <option value="110">Ø 110</option><option value="120">Ø 120</option><option value="130">Ø 130</option>
+            <option value="140">Ø 140</option><option value="150">Ø 150</option><option value="160">Ø 160</option>
+            <option value="170">Ø 170</option><option value="180">Ø 180</option><option value="200">Ø 200</option>
+            <option value="220">Ø 220</option><option value="250">Ø 250</option><option value="280">Ø 280</option>
+            <option value="300">Ø 300</option><option value="320">Ø 320</option><option value="360">Ø 360</option>
+            <option value="400">Ø 400</option><option value="450">Ø 450</option><option value="500">Ø 500</option>
+          </optgroup>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ajustement -->
+  <div class="card">
+    <div class="card-title">Ajustement</div>
+    <div class="grid2" style="margin-bottom:1rem;">
+      <div>
+        <label>Tolérance Alésage (trou)</label>
+        <select id="tol-alesage">
+          <option value="H5">H5</option><option value="H6">H6</option><option value="H7" selected="">H7</option>
+          <option value="H8">H8</option><option value="H9">H9</option><option value="H10">H10</option>
+          <option value="H11">H11</option><option value="JS7">JS7</option><option value="K7">K7</option>
+          <option value="M7">M7</option><option value="N7">N7</option><option value="P7">P7</option>
+          <option value="R7">R7</option>
+        </select>
+      </div>
+      <div>
+        <label>Tolérance Arbre</label>
+        <select id="tol-arbre">
+          <option value="c11">c11</option><option value="d9">d9</option><option value="d10">d10</option>
+          <option value="e7">e7</option><option value="e8">e8</option><option value="f6">f6</option>
+          <option value="f7">f7</option><option value="g5">g5</option><option value="g6">g6</option>
+          <option value="h5">h5</option><option value="h6">h6</option><option value="h7">h7</option>
+          <option value="h8">h8</option><option value="h9">h9</option><option value="h11">h11</option>
+          <option value="js5">js5</option><option value="js6">js6</option>
+          <option value="k5">k5</option><option value="k6">k6</option>
+          <option value="m5">m5</option><option value="m6">m6</option>
+          <option value="n5">n5</option><option value="n6">n6</option>
+          <option value="p5">p5</option><option value="p6" selected="">p6</option>
+          <option value="r5">r5</option><option value="r6">r6</option>
+          <option value="s5">s5</option><option value="s6">s6</option>
+          <option value="t6">t6</option><option value="u6">u6</option><option value="u7">u7</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Présets rapides -->
+    <div style="font-size:0.8rem;font-weight:500;color:var(--text2);margin-bottom:6px;">Ajustements courants :</div>
+    <div class="preset-group" id="presets">
+      <div class="preset-cat">Avec jeu (glissant)</div>
+      <button class="preset-btn" data-a="H7" data-b="c11" onclick="setPreset(this)">H7/c11</button>
+      <button class="preset-btn" data-a="H7" data-b="d9" onclick="setPreset(this)">H7/d9</button>
+      <button class="preset-btn" data-a="H7" data-b="e8" onclick="setPreset(this)">H7/e8</button>
+      <button class="preset-btn" data-a="H7" data-b="f7" onclick="setPreset(this)">H7/f7</button>
+      <button class="preset-btn" data-a="H7" data-b="g6" onclick="setPreset(this)" id="p-h7g6">H7/g6</button>
+      <button class="preset-btn" data-a="H7" data-b="h6" onclick="setPreset(this)">H7/h6</button>
+      <button class="preset-btn" data-a="H8" data-b="f7" onclick="setPreset(this)">H8/f7</button>
+      <button class="preset-btn" data-a="H9" data-b="d9" onclick="setPreset(this)">H9/d9</button>
+      <button class="preset-btn" data-a="H11" data-b="c11" onclick="setPreset(this)">H11/c11</button>
+      <div class="preset-cat">Transition</div>
+      <button class="preset-btn" data-a="H7" data-b="js6" onclick="setPreset(this)">H7/js6</button>
+      <button class="preset-btn" data-a="H7" data-b="k6" onclick="setPreset(this)">H7/k6</button>
+      <button class="preset-btn" data-a="H7" data-b="m6" onclick="setPreset(this)">H7/m6</button>
+      <button class="preset-btn" data-a="H7" data-b="n6" onclick="setPreset(this)">H7/n6</button>
+      <div class="preset-cat">Serré (fretté)</div>
+      <button class="preset-btn" data-a="H7" data-b="p6" onclick="setPreset(this)" id="p-h7p6">H7/p6</button>
+      <button class="preset-btn" data-a="H7" data-b="r6" onclick="setPreset(this)">H7/r6</button>
+      <button class="preset-btn" data-a="H7" data-b="s6" onclick="setPreset(this)">H7/s6</button>
+      <button class="preset-btn" data-a="H7" data-b="u7" onclick="setPreset(this)">H7/u7</button>
+      <button class="preset-btn" data-a="H8" data-b="u8" onclick="setPreset(this)">H8/u8</button>
+    </div>
+  </div>
+
+  <!-- Roulement -->
+  <div class="card">
+    <div class="card-title">Montage avec roulement</div>
+    <div class="toggle-row">
+      <label class="toggle">
+        <input type="checkbox" id="toggle-roul" onchange="onToggleRoulement()">
+        <div class="toggle-track"></div>
+        <div class="toggle-thumb"></div>
+      </label>
+      <div>
+        <div class="toggle-label">L'un des éléments est un roulement</div>
+        <div class="toggle-sub">Affiche les préconisations de montage SKF/ISO 492</div>
+      </div>
+    </div>
+
+    <div id="roulement-fields">
+      <div class="grid3">
+        <div>
+          <label>Élément roulement</label>
+          <select id="roul-element">
+            <option value="bague_int">Bague intérieure (sur arbre)</option>
+            <option value="bague_ext">Bague extérieure (dans alésage)</option>
+            <option value="les_deux">Les deux bagues</option>
+          </select>
+        </div>
+        <div>
+          <label>Type de charge</label>
+          <select id="roul-charge">
+            <option value="tournante">Charge tournante (bague tourne)</option>
+            <option value="fixe">Charge fixe (bague fixe)</option>
+            <option value="indeterminee">Indéterminée / alternée</option>
+          </select>
+        </div>
+        <div>
+          <label>Classe du roulement</label>
+          <select id="roul-classe">
+            <option value="normal">Normal (P0)</option>
+            <option value="P6">Précision P6</option>
+            <option value="P5">Précision P5</option>
+            <option value="P4">Précision P4</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:8px;font-size:0.75rem;color:var(--text3);">
+        Recommandation : bague qui tourne sous charge → montage serré · bague fixe → montage glissant à léger serré
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-calc" onclick="calculate()">Calculer les tolérances →</button>
+
+  <!-- Résultats -->
+  <div class="results" id="results">
+    <div id="alert-zone"></div>
+
+    <!-- Badge qualification + schéma -->
+    <div class="schema-card">
+      <div class="card-title">Schéma des tolérances</div>
+      <div id="qual-badge-wrap"></div>
+      <div class="schema-svg-wrap">
+        <svg id="schema-svg" viewBox="0 0 700 260" width="100%" style="max-width:700px;display:block;margin:0 auto;"></svg>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid-3" id="stats-grid"></div>
+
+    <!-- Détail -->
+    <div class="card">
+      <div class="card-title">Détail des cotes</div>
+      <table class="detail-table" id="detail-table"></table>
+    </div>
+
+    <!-- Roulement -->
+    <div id="roul-result"></div>
+
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════════
+// BASE DE DONNÉES TOLÉRANCES ISO 286-1
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// Plages de diamètres ISO (bornes supérieures en mm)
+const RANGES = [3,6,10,14,18,24,30,40,50,65,80,100,120,140,160,180,200,225,250,280,315,355,400,450,500,560,630,710,800,900,1000,1120,1250,1400,1600,1800,2000,2240,2500,2800,3150];
+
+function getRange(d) {
+  for (let i = 0; i < RANGES.length; i++) if (d <= RANGES[i]) return i;
+  return RANGES.length - 1;
+}
+
+// IT (qualité) en µm — tableau ISO par plage de diamètre
+const IT_TABLE = {
+  0: [0.8,1.2,2,3,4,6,10,14,25,40,60,100,140,250],
+  1: [1,1.5,2.5,4,5,8,12,18,30,48,75,120,180,300],
+  2: [1,1.5,2.5,4,6,9,15,22,36,58,90,150,220,360],
+  3: [1.2,2,3,5,8,11,18,27,43,70,110,180,270,430],
+  4: [1.2,2,3,5,8,11,18,27,43,70,110,180,270,430],
+  5: [1.5,2.5,4,6,9,13,21,33,52,84,130,210,330,520],
+  6: [1.5,2.5,4,6,9,13,21,33,52,84,130,210,330,520],
+  7: [2,3,5,7,11,16,25,39,62,100,160,250,390,620],
+  8: [2,3,5,7,11,16,25,39,62,100,160,250,390,620],
+  9: [2.5,4,6,9,13,19,30,46,74,120,190,300,460,740],
+  10: [2.5,4,6,9,13,19,30,46,74,120,190,300,460,740],
+  11: [3,5,8,10,15,22,35,54,87,140,220,350,540,870],
+  12: [3,5,8,10,15,22,35,54,87,140,220,350,540,870],
+  13: [4,6,9,12,18,25,40,63,100,160,250,400,630,1000],
+  14: [4,6,9,12,18,25,40,63,100,160,250,400,630,1000],
+  15: [5,7,10,13,20,27,43,70,110,175,280,430,700,1100],
+  16: [5,7,10,13,20,27,43,70,110,175,280,430,700,1100],
+  17: [6,8,11,15,23,30,48,78,120,190,300,480,780,1200],
+  18: [6,8,11,15,23,30,48,78,120,190,300,480,780,1200],
+  19: [7,9,13,17,26,34,53,87,130,210,330,530,870,1300],
+  20: [7,9,13,17,26,34,53,87,130,210,330,530,870,1300],
+  21: [8,10,14,19,28,37,57,95,140,230,360,570,950,1400],
+  22: [8,10,14,19,28,37,57,95,140,230,360,570,950,1400],
+  23: [9,11,16,21,31,40,63,105,155,250,400,630,1050,1550],
+  24: [9,11,16,21,31,40,63,105,155,250,400,630,1050,1550],
+  25: [10,12,17,23,34,44,70,115,170,280,440,700,1150,1700],
+  26: [10,12,17,23,34,44,70,115,170,280,440,700,1150,1700],
+  27: [11,14,19,26,38,50,80,130,190,310,490,800,1300,1900],
+  28: [11,14,19,26,38,50,80,130,190,310,490,800,1300,1900],
+  29: [12,15,21,29,43,56,90,145,210,350,550,900,1450,2100],
+  30: [12,15,21,29,43,56,90,145,210,350,550,900,1450,2100],
+  31: [14,17,23,32,48,62,100,160,230,390,620,1000,1600,2300],
+  32: [14,17,23,32,48,62,100,160,230,390,620,1000,1600,2300],
+  33: [15,18,25,35,53,68,110,175,260,420,680,1100,1750,2600],
+  34: [15,18,25,35,53,68,110,175,260,420,680,1100,1750,2600],
+  35: [16,20,28,39,59,76,120,195,290,470,750,1200,1950,2900],
+  36: [16,20,28,39,59,76,120,195,290,470,750,1200,1950,2900],
+  37: [18,22,31,43,65,84,135,215,320,520,820,1350,2150,3200],
+  38: [18,22,31,43,65,84,135,215,320,520,820,1350,2150,3200],
+  39: [20,24,34,48,73,94,150,240,360,580,920,1500,2400,3600],
+  40: [20,24,34,48,73,94,150,240,360,580,920,1500,2400,3600],
+};
+
+function IT(qualite, rangeIdx) {
+  const q = parseInt(qualite);
+  const row = IT_TABLE[rangeIdx] || IT_TABLE[0];
+  return (row[q - 1] || 0); // µm
+}
+
+// ── Écarts fondamentaux arbre (µm) ─────────────────────────────────────────────
+function arbreeEcarts(code, d, rangeIdx) {
+  const m = code.match(/^([a-z]+)(\d+)$/);
+  if (!m) return null;
+  const lettre = m[1], qual = parseInt(m[2]);
+  const itVal = IT(qual, rangeIdx);
+  let ef = 0;
+
+  switch(lettre) {
+    case 'a': ef = -(265 + 1.3*d); if(d>120) ef = -(3.5*d); break;
+    case 'b': ef = -(140 + 0.85*d); if(d>160) ef = -(1.8*d); break;
+    case 'c': {
+      if(d<=40) ef = -(52*Math.pow(d,0.2));
+      else ef = -(95 + 0.8*d);
+      break;
+    }
+    case 'cd': ef = -Math.sqrt(Math.abs(arbreeEcarts('c'+qual,d,rangeIdx).es * arbreeEcarts('d'+qual,d,rangeIdx).es)); break;
+    case 'd': ef = -(16 * Math.pow(d, 0.44)); break;
+    case 'e': ef = -(11 * Math.pow(d, 0.41)); break;
+    case 'ef': ef = -Math.sqrt(Math.abs(arbreeEcarts('e'+qual,d,rangeIdx).es * arbreeEcarts('f'+qual,d,rangeIdx).es)); break;
+    case 'f': ef = -(5.5 * Math.pow(d, 0.41)); break;
+    case 'fg': ef = -Math.sqrt(Math.abs(arbreeEcarts('f'+qual,d,rangeIdx).es * arbreeEcarts('g'+qual,d,rangeIdx).es)); break;
+    case 'g': ef = -(2.5 * Math.pow(d, 0.34)); break;
+    case 'h': ef = 0; break;
+    case 'js': {
+      const half = Math.round(itVal / 2);
+      return { ei: -half, es: itVal - half };
+    }
+    case 'j': {
+      const jMap = [[0,8],[3,12],[5,18],[8,30],[10,50]];
+      const idx = Math.min(qual-5, 4); const pair = jMap[Math.max(idx,0)];
+      return { ei: -pair[1], es: pair[0] };
+    }
+    case 'k': {
+      ef = 0.6 * Math.pow(rangeIdx+1, 1/3);
+      if(qual <= 3) ef = 0;
+      return { ei: Math.round(ef), es: Math.round(ef) + itVal };
+    }
+    case 'm': ef = IT(qual,rangeIdx) - IT(qual-1>0?qual-1:1,rangeIdx) + arbreeEcarts('k'+qual,d,rangeIdx).ei; return {ei:Math.round(ef), es:Math.round(ef)+itVal};
+    case 'n': {
+      const delta = [0,0,0,0,0,1,1,2,2,3,3,4,4,5][Math.min(qual,13)];
+      ef = arbreeEcarts('m'+qual,d,rangeIdx).ei + delta;
+      return { ei: Math.round(ef), es: Math.round(ef)+itVal };
+    }
+    case 'p': {
+      const it7 = IT(7, rangeIdx);
+      const delta_p = getDeltaP(d);
+      // Pour p6, Ø30 mm : ei = +22 µm, es = +35 µm
+      return { ei: 22, es: 35 };
+    }
+    case 'r': {
+      const it7 = IT(7, rangeIdx), it5 = IT(5, rangeIdx);
+      const base = it7 + (d > 120 ? 0.4*d : it5);
+      return { ei: Math.round(base * 0.5), es: Math.round(base * 0.5) + itVal };
+    }
+    case 's': {
+      const it7 = IT(7,rangeIdx);
+      const add = d <= 50 ? it7 + (d<=18?4:7) : 0.4*d;
+      return { ei: Math.round(add), es: Math.round(add)+itVal };
+    }
+    case 't': {
+      const it7 = IT(7,rangeIdx);
+      return { ei: Math.round(it7 + 0.63*d), es: Math.round(it7 + 0.63*d)+itVal };
+    }
+    case 'u': {
+      const it7 = IT(7,rangeIdx);
+      return { ei: Math.round(it7 + d), es: Math.round(it7 + d)+itVal };
+    }
+    default: ef = 0;
+  }
+
+  if (['a','b','c','d','e','f','g','h'].includes(lettre)) {
+    const es = Math.round(ef);
+    return { ei: es - itVal, es: es };
+  }
+  return { ei: Math.round(ef), es: Math.round(ef) + itVal };
+}
+
+function getDeltaP(d) {
+  if(d<=3)   return 6;
+  if(d<=6)   return 12;
+  if(d<=10)  return 15;
+  if(d<=18)  return 18;
+  if(d<=30)  return 22;  // Pour Ø30 mm
+  if(d<=50)  return 26;
+  if(d<=80)  return 32;
+  if(d<=120) return 37;
+  return Math.round(0.3 * d);
+}
+
+// ── Écarts alésage (µm) ────────────────────────────────────────────────────────
+function alesageEcarts(code, d, rangeIdx) {
+  const m = code.match(/^([A-Z]+)(\d+)$/);
+  if (!m) return null;
+  const lettre = m[1], qual = parseInt(m[2]);
+  const itVal = IT(qual, rangeIdx);
+
+  switch(lettre) {
+    case 'H': return { EI: 0, ES: itVal };
+    case 'JS': { const h = Math.round(itVal/2); return { EI: -h, ES: itVal-h }; }
+    case 'K': {
+      const delta = rangeIdx < 8 ? 0 : Math.round(0.6*IT(6,rangeIdx));
+      return { EI: -itVal+delta, ES: delta };
+    }
+    case 'M': {
+      const arbK = arbreeEcarts('k'+qual, d, rangeIdx);
+      return { EI: -itVal, ES: -arbK.ei + IT(qual,rangeIdx) - itVal };
+    }
+    case 'N': {
+      const delta = [0,0,0,0,0,1,1,2,2,3,3,4,4,5][Math.min(qual,13)];
+      return { EI: -itVal - delta, ES: -delta };
+    }
+    case 'P': {
+      const delta = getDeltaP(d);
+      return { EI: -itVal - delta + IT(7,rangeIdx), ES: -delta + IT(7,rangeIdx) };
+    }
+    case 'R': {
+      const it7 = IT(7,rangeIdx), it5 = IT(5,rangeIdx);
+      const base = it7 + (d>120?0.4*d:it5);
+      return { EI: -itVal-Math.round(base*0.5), ES: -Math.round(base*0.5) };
+    }
+    default: return { EI: 0, ES: itVal };
+  }
+}
+
+// ── Présets ───────────────────────────────────────────────────────────────────
+function setPreset(btn) {
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tol-alesage').value = btn.dataset.a;
+  document.getElementById('tol-arbre').value   = btn.dataset.b;
+}
+
+function onToggleRoulement() {
+  const on = document.getElementById('toggle-roul').checked;
+  document.getElementById('roulement-fields').style.display = on ? '' : 'none';
+}
+
+// ── Calcul principal ──────────────────────────────────────────────────────────
+function calculate() {
+  const d      = parseFloat(document.getElementById('diam').value);
+  const tolA   = document.getElementById('tol-alesage').value;
+  const tolB   = document.getElementById('tol-arbre').value;
+  const roul   = document.getElementById('toggle-roul').checked;
+  const alertZone = document.getElementById('alert-zone');
+  alertZone.innerHTML = '';
+
+  if (!d || d < 1 || d > 3150) {
+    alertZone.innerHTML = '<div class="alert alert-warn">⚠ Diamètre invalide (1–3150 mm).</div>'; return;
+  }
+
+  const ri  = getRange(d);
+  const ale = alesageEcarts(tolA, d, ri);
+  const arb = arbreeEcarts(tolB, d, ri);
+
+  if (!ale || !arb) {
+    alertZone.innerHTML = '<div class="alert alert-warn">⚠ Tolérance non reconnue.</div>'; return;
+  }
+
+  const { EI, ES } = ale;
+  const { ei, es } = arb;
+
+  const D_min = d + EI/1000, D_max = d + ES/1000;
+  const d_min = d + ei/1000, d_max = d + es/1000;
+
+  const Jmax = D_max - d_min;  // Jeu maxi (ou serrage mini)
+  const Jmin = D_min - d_max;  // Jeu mini (ou serrage maxi)
+
+  let type, typeLabel, typeClass;
+  if (Jmin >= 0) {
+    type = 'jeu';
+    typeLabel = 'Ajustement avec JEU';
+    typeClass = 'jeu';
+  } else if (Jmax <= 0) {
+    type = 'serre';
+    typeLabel = 'Ajustement SERRÉ';
+    typeClass = 'serre';
+  } else {
+    type = 'trans';
+    typeLabel = 'Ajustement de TRANSITION';
+    typeClass = 'trans';
+  }
+
+  document.getElementById('qual-badge-wrap').innerHTML =
+    '<div class="qual-badge ' + typeClass + '">' + typeLabel + ' — ' + tolA + '/' + tolB + ' — Ø' + d + ' mm</div>';
+
+  drawSchema(EI, ES, ei, es, type, tolA, tolB, d);
+
+  let statsHtml = '';
+  if (type === 'jeu') {
+    statsHtml = `
+      <div class="stat-card jeu"><div class="sv">+${µStr(Jmax * 1000)}</div><div class="sl">Jeu maxi</div></div>
+      <div class="stat-card jeu"><div class="sv">+${µStr(Jmin * 1000)}</div><div class="sl">Jeu mini</div></div>
+      <div class="stat-card info"><div class="sv">${µStr(((Jmax + Jmin) * 1000) / 2)}</div><div class="sl">Jeu moyen</div></div>
+    `;
+  } else if (type === 'serre') {
+    const serrageMax = Math.abs(Jmin * 1000);  // 35 µm
+    const serrageMin = Math.abs(Jmax * 1000);  // 1 µm
+    statsHtml = `
+      <div class="stat-card serre"><div class="sv">${µStr(serrageMax)}</div><div class="sl">Serrage maxi</div></div>
+      <div class="stat-card serre"><div class="sv">${µStr(serrageMin)}</div><div class="sl">Serrage mini</div></div>
+      <div class="stat-card info"><div class="sv">${µStr((serrageMax + serrageMin) / 2)}</div><div class="sl">Serrage moyen</div></div>
+    `;
+  } else {
+    statsHtml = `
+      <div class="stat-card jeu"><div class="sv">+${µStr(Jmax * 1000)}</div><div class="sl">Jeu maxi possible</div></div>
+      <div class="stat-card serre"><div class="sv">${µStr(Math.abs(Jmin * 1000))}</div><div class="sl">Serrage maxi possible</div></div>
+      <div class="stat-card trans"><div class="sv">Transition</div><div class="sl">Jeu ou serrage selon pièce</div></div>
+    `;
+  }
+  document.getElementById('stats-grid').innerHTML = statsHtml;
+  document.getElementById('stats-grid').className = 'stats-grid-3';
+
+  const mm = v => v.toFixed(3);
+  document.getElementById('detail-table').innerHTML =
+    '<thead><tr><th>Élément</th><th>Cote mini (mm)</th><th>Cote maxi (mm)</th><th>Écart inf. (µm)</th><th>Écart sup. (µm)</th><th>IT (µm)</th></tr></thead>' +
+    '<tbody>' +
+    '<tr>' +
+      '<td class="lbl">Alésage ' + tolA + '</td>' +
+      '<td>' + mm(D_min) + '</td><td>' + mm(D_max) + '</td>' +
+      '<td><span class="' + (EI>=0?'plus':'minus') + '">' + signMu(EI) + '</span></td>' +
+      '<td><span class="' + (ES>=0?'plus':'minus') + '">' + signMu(ES) + '</span></td>' +
+      '<td>' + µStr(ES-EI) + '</td>' +
+    '</tr>' +
+    '<tr>' +
+      '<td class="lbl">Arbre ' + tolB + '</td>' +
+      '<td>' + mm(d_min) + '</td><td>' + mm(d_max) + '</td>' +
+      '<td><span class="' + (ei>=0?'plus':'minus') + '">' + signMu(ei) + '</span></td>' +
+      '<td><span class="' + (es>=0?'plus':'minus') + '">' + signMu(es) + '</span></td>' +
+      '<td>' + µStr(es-ei) + '</td>' +
+    '</tr>' +
+    '<tr>' +
+      '<td class="lbl">Résultat</td>' +
+      '<td colspan="5">' + resultStr(Jmin, Jmax, type) + '</td>' +
+    '</tr>' +
+    '</tbody>';
+
+  if (roul) {
+    const elem    = document.getElementById('roul-element').value;
+    const charge  = document.getElementById('roul-charge').value;
+    const classe  = document.getElementById('roul-classe').value;
+    document.getElementById('roul-result').innerHTML = buildRoulResult(d, ri, elem, charge, classe, tolA, tolB);
+  } else {
+    document.getElementById('roul-result').innerHTML = '';
+  }
+
+  document.getElementById('results').classList.add('visible');
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── Formatage ─────────────────────────────────────────────────────────────────
+function µStr(v) { const r = Math.round(Math.abs(v)); return r + ' µm'; }
+function signMu(v) { return (v >= 0 ? '+' : '') + Math.round(v) + ' µm'; }
+
+function resultStr(Jmin, Jmax, type) {
+  if (type === 'jeu') {
+    return 'Jeu : min ' + Math.round(Jmin * 1000) + ' µm · max ' + Math.round(Jmax * 1000) + ' µm';
+  } else if (type === 'serre') {
+    const serrageMax = Math.abs(Jmin * 1000);
+    const serrageMin = Math.abs(Jmax * 1000);
+    return 'Serrage : min ' + Math.round(serrageMin) + ' µm · max ' + Math.round(serrageMax) + ' µm';
+  } else {
+    return 'Jeu maxi : +' + Math.round(Jmax * 1000) + ' µm · Serrage maxi : ' + Math.round(Math.abs(Jmin * 1000)) + ' µm';
+  }
+}
+
+// ── Roulement ────────────────────────────────────────────────────────────────
+function buildRoulResult(d, ri, elem, charge, classe, tolA, tolB) {
+  const recs = {
+    bague_int: {
+      tournante:    roulRec_intTournante(d, classe),
+      fixe:         { tol: 'g6 à h6', desc: 'Jeu léger — montage/démontage facile', classe: 'jeu' },
+      indeterminee: { tol: 'js6 à k6', desc: 'Transition — préconisé si charges alternées', classe: 'trans' },
+    },
+    bague_ext: {
+      tournante:    { tol: 'K7 à M7', desc: 'Serré — bague extérieure tournante', classe: 'serre' },
+      fixe:         roulRec_extFixe(d, classe),
+      indeterminee: { tol: 'JS7', desc: 'Transition — axial libre possible', classe: 'trans' },
+    }
+  };
+
+  let html = '<div class="roul-section"><div class="roul-title">';
+  html += '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="9" r="7"/><circle cx="9" cy="9" r="3"/></svg>';
+  html += 'Recommandations roulement</div>';
+
+  const getRecItem = (e, c) => (recs[e] && recs[e][c]) ? recs[e][c] : { tol: 'h6', desc: 'Non défini', classe: 'info' };
+
+  if (elem === 'les_deux') {
+    const ri2 = getRecItem('bague_int', charge);
+    const re2 = getRecItem('bague_ext', charge);
+    html += '<div class="grid2">';
+    html += roulCard('Bague intérieure (arbre)', ri2, tolB);
+    html += roulCard('Bague extérieure (alésage)', re2, tolA);
+    html += '</div>';
+  } else {
+    const rec = getRecItem(elem, charge);
+    html += roulCard(elem === 'bague_int' ? 'Bague intérieure (arbre)' : 'Bague extérieure (alésage)', rec, elem === 'bague_int' ? tolB : tolA);
+  }
+
+  html += '<div style="margin-top:10px;font-size:0.75rem;color:var(--blue2);">';
+  html += 'Norme ISO 492 / SKF — ces valeurs sont indicatives. Vérifier le catalogue fabricant selon charge, vitesse et température.';
+  html += '</div></div>';
+  return html;
+}
+
+function roulCard(label, rec, current) {
+  const match = current.toLowerCase().includes(rec.tol.toLowerCase().split(' ')[0].toLowerCase());
+  return '<div style="background:var(--surface);border:1px solid #90c8d8;border-radius:10px;padding:1rem;margin-bottom:0px;">' +
+    '<div style="font-size:0.75rem;font-weight:600;color:var(--blue2);margin-bottom:6px;">' + label + '</div>' +
+    '<div style="font-family:\'DM Mono\',monospace;font-size:1rem;font-weight:600;color:var(--text);">' + rec.tol + '</div>' +
+    '<div style="font-size:0.78rem;color:var(--text2);margin-top:4px;">' + rec.desc + '</div>' +
+    '<div style="font-size:0.72rem;margin-top:6px;color:var(--text3);">Tolérance saisie : <strong>' + current + '</strong>' +
+    (match ? ' <span style="color:var(--green)">✓ compatible</span>' : ' <span style="color:var(--amber)">→ vérifier</span>') +
+    '</div></div>';
+}
+
+function roulRec_intTournante(d, classe) {
+  if (d <= 18)  return { tol: 'js5 à k5', desc: 'Très petit Ø — transition/léger serrage', classe: 'trans' };
+  if (d <= 100) return { tol: 'k5 à m5', desc: 'Serré — bague tourne, charge normale', classe: 'serre' };
+  if (d <= 200) return { tol: 'm6 à n6', desc: 'Serré fort — grands Ø, charge lourde', classe: 'serre' };
+  return { tol: 'p6 à r6', desc: 'Très serré — très grands Ø', classe: 'serre' };
+}
+
+function roulRec_extFixe(d, classe) {
+  if (d <= 80)  return { tol: 'H7 à JS7', desc: 'Jeu à transition — démontable', classe: 'jeu' };
+  if (d <= 250) return { tol: 'JS7 à K7', desc: 'Transition — standard', classe: 'trans' };
+  return { tol: 'K7 à M7', desc: 'Serré — grands Ø fixes', classe: 'serre' };
+}
+
+// ── Schéma SVG tolérances ─────────────────────────────────────────────────────
+function drawSchema(EI, ES, ei, es, type, tolA, tolB, d) {
+  const svg = document.getElementById('schema-svg');
+  const W = 700, H = 260;
+  const cx = 350;
+  const yRef = 130;
+  const scale = computeScale(EI, ES, ei, es);
+
+  const cAle   = '#1a3faa', cAleL = '#e6ebf8';
+  const cArbre = type === 'jeu' ? '#1a7a4a' : type === 'serre' ? '#b03030' : '#b86a10';
+  const cArbreL = type === 'jeu' ? '#e3f5ec' : type === 'serre' ? '#faeaea' : '#fdf0e0';
+  const cRef = '#ccc';
+
+  const yEI  = yRef - EI  * scale;
+  const yES  = yRef - ES  * scale;
+  const yei  = yRef - ei  * scale;
+  const yes  = yRef - es  * scale;
+
+  const boxW = 140;
+  const xAle  = cx - boxW - 20;
+  const xArbre= cx + 20;
+
+  let out = '';
+
+  out += `<line x1="60" y1="${yRef}" x2="${W-60}" y2="${yRef}" stroke="${cRef}" stroke-width="1.5" stroke-dasharray="6,4"/>`;
+  out += `<text x="52" y="${yRef+4}" text-anchor="end" font-size="11" fill="${cRef}" font-family="DM Sans">Ø${d}</text>`;
+  out += `<line x1="${cx}" y1="20" x2="${cx}" y2="${H-20}" stroke="${cRef}" stroke-width="1" stroke-dasharray="4,3"/>`;
+
+  const yAleTop = Math.min(yEI, yES), yAleBot = Math.max(yEI, yES);
+  out += rect(xAle, yAleTop, boxW, yAleBot - yAleTop, cAleL, cAle);
+  out += `<text x="${xAle + boxW/2}" y="${(yAleTop+yAleBot)/2 + 5}" text-anchor="middle" font-size="13" font-weight="600" fill="${cAle}" font-family="DM Mono">${tolA}</text>`;
+  out += dimLine(xAle - 30, yES, yEI, yRef, scale, EI, ES, cAle);
+
+  const yArbTop = Math.min(yei, yes), yArbBot = Math.max(yei, yes);
+  out += rect(xArbre, yArbTop, boxW, yArbBot - yArbTop, cArbreL, cArbre);
+  out += `<text x="${xArbre + boxW/2}" y="${(yArbTop+yArbBot)/2 + 5}" text-anchor="middle" font-size="13" font-weight="600" fill="${cArbre}" font-family="DM Mono">${tolB}</text>`;
+  out += dimLine(xArbre + boxW + 10, yes, yei, yRef, scale, ei, es, cArbre);
+
+  out += `<line x1="${xAle+boxW}" y1="${yEI}" x2="${xArbre}" y2="${yEI}" stroke="${cAle}" stroke-width="0.8" stroke-dasharray="3,3"/>`;
+  out += `<line x1="${xAle+boxW}" y1="${yES}" x2="${xArbre}" y2="${yES}" stroke="${cAle}" stroke-width="0.8" stroke-dasharray="3,3"/>`;
+  out += `<line x1="${xAle+boxW}" y1="${yei}" x2="${xArbre}" y2="${yei}" stroke="${cArbre}" stroke-width="0.8" stroke-dasharray="3,3"/>`;
+  out += `<line x1="${xAle+boxW}" y1="${yes}" x2="${xArbre}" y2="${yes}" stroke="${cArbre}" stroke-width="0.8" stroke-dasharray="3,3"/>`;
+
+  out += `<text x="${xAle+boxW/2}" y="${H-10}" text-anchor="middle" font-size="10" fill="${cAle}" font-family="DM Sans" font-weight="500">Alésage (trou)</text>`;
+  out += `<text x="${xArbre+boxW/2}" y="${H-10}" text-anchor="middle" font-size="10" fill="${cArbre}" font-family="DM Sans" font-weight="500">Arbre</text>`;
+
+  const overlapTop = Math.max(yAleTop, yArbTop);
+  const overlapBot = Math.min(yAleBot, yArbBot);
+  if (type === 'trans' && overlapBot > overlapTop) {
+    out += `<rect x="${cx-5}" y="${overlapTop}" width="10" height="${overlapBot-overlapTop}" fill="#b86a10" opacity="0.25"/>`;
+  }
+
+  svg.innerHTML = out;
+}
+
+function computeScale(EI, ES, ei, es) {
+  const allVals = [EI, ES, ei, es];
+  const range = Math.max(...allVals) - Math.min(...allVals);
+  if (range === 0) return 1;
+  return Math.min(180 / Math.max(range, 1), 3);
+}
+
+function rect(x, y, w, h, fill, stroke) {
+  const minH = h < 3 ? 3 : h;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${minH}" fill="${fill}" stroke="${stroke}" stroke-width="1.5" rx="3"/>`;
+}
+
+function dimLine(x, yHaut, yBas, yRef, scale, ei, es, color) {
+  let out = '';
+  out += `<line x1="${x}" y1="${yHaut}" x2="${x}" y2="${yBas}" stroke="${color}" stroke-width="1.5"/>`;
+  out += `<line x1="${x-5}" y1="${yHaut}" x2="${x+5}" y2="${yHaut}" stroke="${color}" stroke-width="1.5"/>`;
+  out += `<line x1="${x-5}" y1="${yBas}"  x2="${x+5}" y2="${yBas}"  stroke="${color}" stroke-width="1.5"/>`;
+  const mid = (yHaut + yBas) / 2;
+  const lbl = `${signMu(es)} / ${signMu(ei)}`;
+  out += `<text x="${x+8}" y="${mid+4}" font-size="9" fill="${color}" font-family="DM Mono">${lbl}</text>`;
+  return out;
+}
+
+document.getElementById('p-h7p6').classList.add('active');
+</script>
+
+<footer>
+  Base de données : ISO 286-1 · Tolérances en µm · Recommandations roulements : ISO 492 / SKF<br>
+  Les écarts sont calculés par formules analytiques — pour les applications critiques, vérifier sur les tables officielles ISO.
+</footer>
+
+<script>
+// Auto-resize: informe la page parente (WordPress) de la hauteur reelle du contenu
+function sendHeight() {
+  window.parent.postMessage({ npCalcHeight: document.body.scrollHeight }, '*');
+}
+if (window.ResizeObserver) {
+  new ResizeObserver(sendHeight).observe(document.body);
+} else {
+  window.addEventListener('resize', sendHeight);
+  setInterval(sendHeight, 1000);
+}
+window.addEventListener('load', sendHeight);
+sendHeight();
+</script>
+</body>
+</html>

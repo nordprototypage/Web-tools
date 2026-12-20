@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dimensionnement des clavettes</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f3ef;--surface:#fff;--border:#d8d4cc;
+  --text:#1a1917;--text2:#6b6760;--text3:#9c9890;
+  --accent:#1a3faa;--accent-dark:#122d80;--accent-light:#e6ebf8;
+  --green:#1a7a4a;--red:#b03030;--red-light:#faeaea;
+  --amber:#b86a10;--amber-light:#fdf0e0;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:2rem 1rem}
+.app{max-width:960px;margin:0 auto}
+header{margin-bottom:2.5rem;display:flex;align-items:flex-start;gap:1.25rem}
+.hicon{width:48px;height:48px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+h1{font-size:1.6rem;font-weight:600;letter-spacing:-0.02em;line-height:1.2}
+.subtitle{font-size:0.875rem;color:var(--text2);margin-top:4px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:1.25rem}
+.card-title{font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text2);margin-bottom:1.1rem;display:flex;align-items:center;gap:6px}
+.card-title::before{content:'';width:3px;height:14px;background:var(--accent);border-radius:2px;display:inline-block}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem}
+@media(max-width:700px){.grid2,.grid3{grid-template-columns:1fr}}
+label{display:block;font-size:0.8rem;color:var(--text2);margin-bottom:5px;font-weight:500}
+.lu{font-weight:400;color:var(--text3);font-size:0.75rem;margin-left:3px}
+.hint{font-size:0.75rem;color:var(--text3);margin-top:4px}
+input[type="number"],select{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-family:'DM Mono',monospace;font-size:0.9rem;color:var(--text);background:var(--bg);transition:border-color 0.15s;outline:none;appearance:none}
+input:focus,select:focus{border-color:var(--accent);background:var(--surface)}
+.btn-calc{width:100%;padding:14px;font-size:1rem;font-weight:600;background:var(--accent);color:#fff;border:none;border-radius:10px;cursor:pointer;transition:all 0.15s;letter-spacing:-0.01em;margin-bottom:1.5rem}
+.btn-calc:hover{background:var(--accent-dark);transform:translateY(-1px)}
+.btn-calc:active{transform:translateY(0)}
+.results{display:none}
+.results.visible{display:block}
+.dtable{width:100%;border-collapse:collapse;font-size:0.82rem}
+.dtable th{font-size:0.72rem;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--text2);padding:8px 12px;border-bottom:1px solid var(--border);text-align:left}
+.dtable td{padding:9px 12px;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;font-size:0.82rem}
+.dtable tr:last-child td{border-bottom:none}
+.lbl{font-family:'DM Sans',sans-serif;color:var(--text2);font-size:0.78rem}
+.ok{color:var(--green);font-weight:600}
+.nok{color:var(--red);font-weight:600}
+.svgwrap{overflow-x:auto;text-align:center;margin-top:0.5rem}
+.svgwrap svg{max-width:100%;height:auto}
+.alert{padding:12px 16px;border-radius:10px;font-size:0.85rem;margin-bottom:1rem;border:1px solid transparent;line-height:1.5}
+.ai{background:var(--accent-light);border-color:#b0c4e8;color:var(--accent)}
+.aw{background:var(--amber-light);border-color:#e8c080;color:var(--amber)}
+.ae{background:var(--red-light);border-color:#e0a0a0;color:var(--red)}
+.reclist{font-size:0.85rem;line-height:1.8;color:var(--text2);padding-left:1.25rem}
+.reclist li{margin-bottom:0.2rem}
+footer{text-align:center;margin-top:3rem;font-size:0.72rem;color:var(--text3);line-height:1.7}
+</style>
+</head>
+<body>
+
+
+<div class="app">
+
+<header>
+  <div class="hicon">
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+      <rect x="6" y="10" width="14" height="6" rx="1"></rect>
+      <circle cx="13" cy="13" r="2" fill="#fff"></circle>
+      <line x1="10" y1="10" x2="13" y2="7"></line><line x1="16" y1="16" x2="13" y2="19"></line>
+    </svg>
+  </div>
+  <div>
+    <h1>Dimensionnement des clavettes</h1>
+    <p class="subtitle">Calcul par résistance au cisaillement / compression · ISO 773 / DIN 6885 / NF E22-177</p>
+  </div>
+</header>
+
+<div class="card">
+  <div class="card-title">Données d'entrée</div>
+  <div class="grid2">
+    <div>
+      <label>Couple à transmettre <span class="lu">N·m</span></label>
+      <input type="number" id="np-torque" value="100" min="1" max="10000" step="0.1">
+    </div>
+    <div>
+      <label>Diamètre de l'arbre <span class="lu">mm</span></label>
+      <input type="number" id="np-diam" value="30" min="6" max="330" step="0.1">
+      <div class="hint">Plage ISO 773 : 6 &lt; d ≤ 330 mm</div>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:1rem">
+    <div>
+      <label>Contrainte limite du matériau <span class="lu">MPa</span></label>
+      <input type="number" id="np-sigma" value="80" min="10" max="500" step="1">
+      <div class="hint">60–100 MPa acier · 30–50 MPa alu<br>σ_adm = valeur ÷ coef. · τ_adm = σ_adm ÷ 2</div>
+    </div>
+    <div>
+      <label>Coefficient de sécurité</label>
+      <input type="number" id="np-coef" value="1.5" min="1" max="5" step="0.1">
+    </div>
+  </div>
+</div>
+
+<button class="btn-calc" id="np-btn">Calculer les dimensions →</button>
+
+<div class="results" id="np-results">
+  <div id="np-alerts"></div>
+  <div class="card">
+    <div class="card-title">Dimensions requises</div>
+    <table class="dtable" id="np-tdim"></table>
+  </div>
+  <div class="card">
+    <div class="card-title">Vérification de la résistance</div>
+    <table class="dtable" id="np-tverif"></table>
+  </div>
+  <div class="card">
+    <div class="card-title">Schéma</div>
+    <div class="svgwrap" id="np-schema"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Recommandations</div>
+    <ul class="reclist" id="np-reco"></ul>
+  </div>
+</div>
+
+</div><!-- .app -->
+
+<footer>
+  Méthode RdM : cisaillement / pression sur flancs · ISO 773 / DIN 6885 / NF E22-177<br>
+  Les résultats sont indicatifs — pour applications critiques, consulter un ingénieur.
+</footer>
+
+<script>
+(function() {
+
+  /* ---- TABLE ISO 773 / DIN 6885 ----
+   Plages : d strictement superieur a mn et inferieur ou egal a mx ("au-dessus de ... jusqu'a ... inclus") */
+  var KD = [
+    {mn:6,  mx:8,   b:2,  h:2,  t1:1.2, t2:1.0},
+    {mn:8,  mx:10,  b:3,  h:3,  t1:1.8, t2:1.4},
+    {mn:10, mx:12,  b:4,  h:4,  t1:2.5, t2:1.8},
+    {mn:12, mx:17,  b:5,  h:5,  t1:3.0, t2:2.3},
+    {mn:17, mx:22,  b:6,  h:6,  t1:3.5, t2:2.8},
+    {mn:22, mx:30,  b:8,  h:7,  t1:4.0, t2:3.3},
+    {mn:30, mx:38,  b:10, h:8,  t1:5.0, t2:3.3},
+    {mn:38, mx:44,  b:12, h:8,  t1:5.0, t2:3.3},
+    {mn:44, mx:50,  b:14, h:9,  t1:5.5, t2:3.8},
+    {mn:50, mx:58,  b:16, h:10, t1:6.0, t2:4.3},
+    {mn:58, mx:65,  b:18, h:11, t1:7.0, t2:4.4},
+    {mn:65, mx:75,  b:20, h:12, t1:7.5, t2:4.9},
+    {mn:75, mx:85,  b:22, h:14, t1:9.0, t2:5.4},
+    {mn:85, mx:95,  b:25, h:14, t1:9.0, t2:5.4},
+    {mn:95, mx:110, b:28, h:16, t1:10.0,t2:6.4},
+    {mn:110,mx:130, b:32, h:18, t1:11.0,t2:7.4},
+    {mn:130,mx:150, b:36, h:20, t1:12.0,t2:8.4},
+    {mn:150,mx:170, b:40, h:22, t1:13.0,t2:9.4},
+    {mn:170,mx:200, b:45, h:25, t1:15.0,t2:10.4},
+    {mn:200,mx:230, b:50, h:28, t1:17.0,t2:11.4},
+    {mn:230,mx:260, b:56, h:32, t1:20.0,t2:12.4},
+    {mn:260,mx:290, b:63, h:32, t1:20.0,t2:12.4},
+    {mn:290,mx:330, b:70, h:36, t1:22.0,t2:14.4}
+  ];
+
+  /* Longueurs normalisees de clavettes (mm) */
+  var LSERIE = [6,8,10,12,14,16,18,20,22,25,28,32,36,40,45,50,56,63,70,80,90,100,110,125,140,160,180,200,220,250,280,320,360,400];
+
+  function getKey(d) {
+    for (var i = 0; i < KD.length; i++) {
+      if (d > KD[i].mn && d <= KD[i].mx) return KD[i];
+    }
+    return null;
+  }
+
+  function nextStdLength(L) {
+    for (var i = 0; i < LSERIE.length; i++) {
+      if (LSERIE[i] >= L) return LSERIE[i];
+    }
+    return null;
+  }
+
+  function f2(v) { return v.toFixed(2); }
+  function f0(v) { return v.toFixed(0); }
+
+  /* ---- SVG PARALLELE ---- */
+  function svgParallele(d, b, h, t1, Lmin, Lstd) {
+    var cx = 115, cy = 108, r = 52;
+    var kw = Math.min(b * 4, 56);
+    var kh = Math.min(h * 3.2, 34);
+    var kl = Math.min(Lstd * 1.6, 185);
+    var x250 = 250;
+
+    var o = '<svg viewBox="0 0 510 215" xmlns="http://www.w3.org/2000/svg" font-family="DM Sans,sans-serif" font-size="11">';
+    o += '<rect width="510" height="215" fill="#f8f7f4" rx="8"/>';
+
+    /* --- vue en bout --- */
+    o += '<text x="' + cx + '" y="18" text-anchor="middle" font-size="9.5" fill="#9c9890" font-weight="600">VUE EN BOUT</text>';
+    o += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#e8e4de" stroke="#555" stroke-width="1.5"/>';
+    o += '<line x1="' + (cx-r-8) + '" y1="' + cy + '" x2="' + (cx+r+8) + '" y2="' + cy + '" stroke="#bbb" stroke-width="0.8" stroke-dasharray="4,3"/>';
+    o += '<line x1="' + cx + '" y1="' + (cy-r-8) + '" x2="' + cx + '" y2="' + (cy+r+8) + '" stroke="#bbb" stroke-width="0.8" stroke-dasharray="4,3"/>';
+    /* clavette dans rainure */
+    var ky = cy - r - kh + t1 * 2.2;
+    o += '<rect x="' + (cx - kw/2) + '" y="' + ky + '" width="' + kw + '" height="' + kh + '" fill="#f59e0b" stroke="#b45309" stroke-width="1.2" rx="1"/>';
+    /* cote diam */
+    var ydc = cy + r + 16;
+    o += '<line x1="' + (cx-r) + '" y1="' + ydc + '" x2="' + (cx+r) + '" y2="' + ydc + '" stroke="#1a3faa" stroke-width="0.8"/>';
+    o += '<line x1="' + (cx-r) + '" y1="' + (ydc-4) + '" x2="' + (cx-r) + '" y2="' + (ydc+4) + '" stroke="#1a3faa" stroke-width="0.8"/>';
+    o += '<line x1="' + (cx+r) + '" y1="' + (ydc-4) + '" x2="' + (cx+r) + '" y2="' + (ydc+4) + '" stroke="#1a3faa" stroke-width="0.8"/>';
+    o += '<text x="' + cx + '" y="' + (ydc+12) + '" text-anchor="middle" fill="#1a3faa" font-size="10" font-family="DM Mono,monospace">O ' + d + ' mm</text>';
+    /* cote b */
+    o += '<line x1="' + (cx-kw/2) + '" y1="' + (ky-8) + '" x2="' + (cx+kw/2) + '" y2="' + (ky-8) + '" stroke="#b45309" stroke-width="0.8"/>';
+    o += '<text x="' + cx + '" y="' + (ky-12) + '" text-anchor="middle" fill="#b45309" font-size="9.5" font-family="DM Mono,monospace">b=' + b + '</text>';
+
+    /* --- vue de cote --- */
+    o += '<text x="350" y="18" text-anchor="middle" font-size="9.5" fill="#9c9890" font-weight="600">VUE DE COTE</text>';
+    o += '<rect x="' + x250 + '" y="' + (cy-r) + '" width="' + (kl+55) + '" height="' + (r*2) + '" fill="#e8e4de" stroke="#555" stroke-width="1.5" rx="3"/>';
+    o += '<rect x="' + x250 + '" y="' + (cy-r) + '" width="' + kl + '" height="' + kh + '" fill="#f59e0b" stroke="#b45309" stroke-width="1.2" rx="1"/>';
+    /* cote L */
+    var yL = cy - r - 14;
+    o += '<line x1="' + x250 + '" y1="' + yL + '" x2="' + (x250+kl) + '" y2="' + yL + '" stroke="#b45309" stroke-width="0.8"/>';
+    o += '<line x1="' + x250 + '" y1="' + (yL-4) + '" x2="' + x250 + '" y2="' + (yL+4) + '" stroke="#b45309" stroke-width="0.8"/>';
+    o += '<line x1="' + (x250+kl) + '" y1="' + (yL-4) + '" x2="' + (x250+kl) + '" y2="' + (yL+4) + '" stroke="#b45309" stroke-width="0.8"/>';
+    o += '<text x="' + (x250 + kl/2) + '" y="' + (yL-5) + '" text-anchor="middle" fill="#b45309" font-size="9.5" font-family="DM Mono,monospace">L &gt;= ' + Lmin + ' mm</text>';
+    /* cote h */
+    var xH = x250 + kl + 14;
+    o += '<line x1="' + xH + '" y1="' + (cy-r) + '" x2="' + xH + '" y2="' + (cy-r+kh) + '" stroke="#555" stroke-width="0.8"/>';
+    o += '<line x1="' + (xH-4) + '" y1="' + (cy-r) + '" x2="' + (xH+4) + '" y2="' + (cy-r) + '" stroke="#555" stroke-width="0.8"/>';
+    o += '<line x1="' + (xH-4) + '" y1="' + (cy-r+kh) + '" x2="' + (xH+4) + '" y2="' + (cy-r+kh) + '" stroke="#555" stroke-width="0.8"/>';
+    o += '<text x="' + (xH+10) + '" y="' + (cy-r+kh/2+4) + '" fill="#444" font-size="9.5" font-family="DM Mono,monospace">h=' + h + '</text>';
+
+    /* legende */
+    o += '<rect x="10" y="198" width="11" height="9" fill="#f59e0b" stroke="#b45309" stroke-width="1" rx="1"/>';
+    o += '<text x="25" y="207" fill="#6b6760" font-size="9">Clavette b*h = ' + b + '*' + h + ' mm | t1 = ' + t1 + ' mm</text>';
+    o += '<rect x="230" y="198" width="11" height="9" fill="#e8e4de" stroke="#555" stroke-width="1" rx="1"/>';
+    o += '<text x="245" y="207" fill="#6b6760" font-size="9">Arbre O' + d + ' mm</text>';
+    o += '</svg>';
+    return o;
+  }
+
+  /* ---- HELPER HTML ---- */
+  function tr(label, val1, val2, val3) {
+    return '<tr><td class="lbl">' + label + '</td><td>' + val1 + '</td><td>' + val2 + '</td>' + (val3 !== undefined ? '<td>' + val3 + '</td>' : '') + '</tr>';
+  }
+  function th(cols) {
+    var s = '<thead><tr>';
+    for (var i = 0; i < cols.length; i++) s += '<th>' + cols[i] + '</th>';
+    return s + '</tr></thead>';
+  }
+
+  /* ---- CALCUL PRINCIPAL ---- */
+  function npCalculate() {
+    var torque = parseFloat(document.getElementById('np-torque').value);
+    var d      = parseFloat(document.getElementById('np-diam').value);
+    var sigma  = parseFloat(document.getElementById('np-sigma').value);
+    var coef   = parseFloat(document.getElementById('np-coef').value);
+
+    var alerts  = document.getElementById('np-alerts');
+    var tdim    = document.getElementById('np-tdim');
+    var tverif  = document.getElementById('np-tverif');
+    var schema  = document.getElementById('np-schema');
+    var reco    = document.getElementById('np-reco');
+    var results = document.getElementById('np-results');
+
+    alerts.innerHTML = '';
+    results.classList.remove('visible');
+
+    if (isNaN(torque) || isNaN(d) || isNaN(sigma) || isNaN(coef)) {
+      alerts.innerHTML = '<div class="alert ae">Veuillez saisir des valeurs numeriques valides.</div>';
+      results.classList.add('visible');
+      return;
+    }
+    if (torque <= 0 || sigma <= 0 || coef <= 0) {
+      alerts.innerHTML = '<div class="alert ae">Le couple, la contrainte limite et le coefficient de securite doivent etre strictement positifs.</div>';
+      results.classList.add('visible');
+      return;
+    }
+    var k = getKey(d);
+    if (!k) {
+      alerts.innerHTML = '<div class="alert ae">Diametre hors plage ISO 773 : il faut 6 &lt; d &le; 330 mm.</div>';
+      results.classList.add('visible');
+      return;
+    }
+    tdim.innerHTML = ''; tverif.innerHTML = ''; schema.innerHTML = ''; reco.innerHTML = '';
+
+    var b  = k.b;
+    var h  = k.h;
+    var t1 = k.t1;
+    var t2 = k.t2;
+    var hp = h - t1;   /* hauteur de clavette portante cote moyeu */
+
+    /* Force tangentielle : T = F * d/2  =>  F = 2T / d  (T en N.mm) */
+    var Ft = (torque * 1000) / (d / 2);
+
+    /* Contraintes admissibles */
+    var sigmaAdm = sigma / coef;
+    var tauAdm   = sigmaAdm / 2;     /* Tresca */
+
+    /* Longueurs minimales */
+    var LminS = Ft / (b * tauAdm);          /* cisaillement : tau = Ft / (b.L) */
+    var LminC = Ft / (hp * sigmaAdm);       /* pression flanc : p = Ft / ((h - t1).L) */
+    var Lmin  = Math.max(LminS, LminC);
+
+    /* Longueur normalisee (serie) */
+    var Lstd = nextStdLength(Lmin);
+    var horsSerie = false;
+    if (Lstd === null) { Lstd = Math.ceil(Lmin); horsSerie = true; }
+
+    /* Contraintes reelles avec Lstd */
+    var tau  = Ft / (b * Lstd);
+    var sigC = Ft / (hp * Lstd);
+
+    var okS  = tau  <= tauAdm;
+    var okC  = sigC <= sigmaAdm;
+    var okAll = okS && okC;
+
+    /* ---- Alertes ---- */
+    if (horsSerie) {
+      alerts.innerHTML += '<div class="alert aw">La longueur requise depasse la serie normalisee (400 mm) : prevoir plusieurs clavettes, une clavette plus grosse ou des cannelures.</div>';
+    } else if (Lstd > 1.5 * d) {
+      alerts.innerHTML += '<div class="alert aw">La longueur requise (' + Lstd + ' mm) depasse 1,5 x d : au-dela, la repartition de la charge devient mauvaise. Prevoir 2 clavettes a 180 deg, un arbre plus gros ou des cannelures.</div>';
+    }
+
+    /* ---- Tableau dimensions ---- */
+    var dimHtml = th(['Parametre', 'Valeur ISO 773', 'Description']);
+    dimHtml += '<tbody>';
+    dimHtml += tr('Largeur b', b + ' mm', 'Largeur de la clavette');
+    dimHtml += tr('Hauteur h', h + ' mm', 'Hauteur totale');
+    dimHtml += tr('Profondeur rainure arbre t1', t1 + ' mm', 'Profondeur dans l\'arbre');
+    dimHtml += tr('Profondeur rainure moyeu t2', t2 + ' mm', 'Profondeur dans le moyeu');
+    dimHtml += tr('Hauteur portante h - t1', f2(hp) + ' mm', 'Hauteur en contact cote moyeu');
+    dimHtml += tr('Longueur minimale calculee', f2(Lmin) + ' mm', 'max(cisaillement ' + f2(LminS) + ' ; pression ' + f2(LminC) + ')');
+    dimHtml += tr('<strong>Longueur normalisee retenue</strong>', '<strong>' + Lstd + ' mm</strong>', horsSerie ? 'Hors serie normalisee' : 'Premiere longueur de la serie &ge; L min');
+    dimHtml += '</tbody>';
+    tdim.innerHTML = dimHtml;
+
+    /* ---- Tableau verification ---- */
+    var verifHtml = th(['Contrainte', 'Formule', 'Calculee', 'Admissible', 'Statut']);
+    verifHtml += '<tbody>';
+    verifHtml += '<tr><td class="lbl">Cisaillement tau</td><td style="font-family:\'DM Mono\',monospace;font-size:0.78rem">Ft / (b * L)</td><td>' + f2(tau) + ' MPa</td><td>' + f2(tauAdm) + ' MPa</td><td class="' + (okS ? 'ok' : 'nok') + '">' + (okS ? 'OK' : 'NOK') + '</td></tr>';
+    verifHtml += '<tr><td class="lbl">Pression flanc p</td><td style="font-family:\'DM Mono\',monospace;font-size:0.78rem">Ft / ((h - t1) * L)</td><td>' + f2(sigC) + ' MPa</td><td>' + f2(sigmaAdm) + ' MPa</td><td class="' + (okC ? 'ok' : 'nok') + '">' + (okC ? 'OK' : 'NOK') + '</td></tr>';
+    verifHtml += '<tr><td class="lbl"><strong>Resultat global</strong></td><td colspan="3"></td><td class="' + (okAll ? 'ok' : 'nok') + '"><strong>' + (okAll ? 'CONFORME' : 'NON CONFORME') + '</strong></td></tr>';
+    verifHtml += '</tbody>';
+    tverif.innerHTML = verifHtml;
+
+    /* ---- Schema SVG ---- */
+    schema.innerHTML = svgParallele(d, b, h, t1, f2(Lmin), Lstd);
+
+    /* ---- Recommandations ---- */
+    var recoHtml = '';
+    recoHtml += '<li>Utiliser une longueur de <strong>' + Lstd + ' mm</strong> (longueur minimale calculee : ' + f2(Lmin) + ' mm).</li>';
+    recoHtml += '<li>Verifier l\'alignement arbre / moyeu avant montage.</li>';
+    recoHtml += '<li>Choisir l\'ajustement des rainures selon le montage (ISO 773 : N9 arbre / Js9 moyeu en montage normal, P9 / P9 en montage serre).</li>';
+    recoHtml += '<li>Eviter les chocs lors du montage / demontage.</li>';
+    if (!okAll) {
+      recoHtml += '<li style="color:var(--red)"><strong>Dimensionnement non conforme.</strong> Actions correctives :';
+      recoHtml += '<ul style="padding-left:1.2rem;margin-top:0.25rem">';
+      recoHtml += '<li>Augmenter le diametre d\'arbre (section de clavette plus grande).</li>';
+      recoHtml += '<li>Utiliser un materiau plus resistant (contrainte limite plus elevee).</li>';
+      recoHtml += '<li>Reduire le couple transmis ou ajouter une 2e clavette a 180 deg.</li>';
+      recoHtml += '<li>Envisager un assemblage par cannelures pour les couples importants.</li>';
+      recoHtml += '</ul></li>';
+    } else {
+      recoHtml += '<li style="color:var(--green)"><strong>Dimensionnement conforme</strong> aux criteres de resistance.</li>';
+    }
+    reco.innerHTML = recoHtml;
+
+    /* ---- Alerte info ---- */
+    alerts.innerHTML += '<div class="alert ai">Force tangentielle : <strong>' + f0(Ft) + ' N</strong> &nbsp;|&nbsp; Couple : ' + torque + ' N&middot;m &nbsp;|&nbsp; Arbre : &Oslash;' + d + ' mm &nbsp;|&nbsp; Clavette : ' + b + 'x' + h + ' mm</div>';
+
+    /* ---- Affichage ---- */
+    results.classList.add('visible');
+    setTimeout(function() { results.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+  }
+
+  /* ---- INIT ---- */
+  document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('np-btn').addEventListener('click', npCalculate);
+  });
+
+})();
+</script>
+
+<script>
+// Auto-resize: informe la page parente (WordPress) de la hauteur reelle du contenu
+function sendHeight() {
+  window.parent.postMessage({ npCalcHeight: document.body.scrollHeight }, '*');
+}
+if (window.ResizeObserver) {
+  new ResizeObserver(sendHeight).observe(document.body);
+} else {
+  window.addEventListener('resize', sendHeight);
+  setInterval(sendHeight, 1000);
+}
+window.addEventListener('load', sendHeight);
+sendHeight();
+</script>
+</body>
+</html>

@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculateur de poids — Profilés</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f5f3ef; --surface: #fff; --surface2: #f0ede8;
+      --border: #d8d4cc; --border2: #c5c0b8;
+      --text: #1a1917; --text2: #6b6760; --text3: #9c9890;
+      --accent: #1a3faa; --accent-dark: #122d80; --accent-light: #e6ebf8;
+      --green: #1a7a4a; --green-light: #e3f5ec;
+      --amber: #b86a10; --amber-light: #fdf0e0;
+      --red: #b03030; --red-light: #faeaea;
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 2rem 1rem; }
+    .app { max-width: 900px; margin: 0 auto; }
+
+    header { margin-bottom: 2.5rem; display: flex; align-items: flex-start; gap: 1.25rem; }
+    .header-icon { width: 48px; height: 48px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+    h1 { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+    .subtitle { font-size: 0.875rem; color: var(--text2); margin-top: 4px; }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; margin-bottom: 1.25rem; }
+    .card-title { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text2); margin-bottom: 1.1rem; display: flex; align-items: center; gap: 6px; }
+    .card-title::before { content: ''; width: 3px; height: 14px; background: var(--accent); border-radius: 2px; display: inline-block; }
+
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+    .grid4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 1rem; }
+    @media(max-width:640px){ .grid2,.grid3,.grid4 { grid-template-columns: 1fr; } }
+
+    .field { }
+    label { display: block; font-size: 0.8rem; color: var(--text2); margin-bottom: 5px; font-weight: 500; }
+    .label-unit { font-weight: 400; color: var(--text3); font-size: 0.75rem; margin-left: 3px; }
+    input[type="number"], select {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-family: 'DM Mono', monospace; font-size: 0.875rem; color: var(--text);
+      background: var(--bg); transition: border-color 0.15s; outline: none; appearance: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); background: var(--surface); }
+
+    .choice-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .choice-btn {
+      flex: 1; min-width: 100px; padding: 10px 8px; border: 1px solid var(--border2);
+      border-radius: 10px; background: var(--bg); cursor: pointer; text-align: center;
+      transition: all 0.15s; font-family: 'DM Sans', sans-serif; font-size: 0.78rem;
+      color: var(--text2); line-height: 1.3;
+    }
+    .choice-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+    .choice-btn.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent); font-weight: 600; }
+    .choice-btn svg { display: block; margin: 0 auto 5px; }
+    .choice-btn .cb-sub { font-size: 0.7rem; color: inherit; opacity: 0.8; margin-top: 2px; font-family: 'DM Mono', monospace; }
+
+    .profile-inputs { display: none; }
+    .profile-inputs.active { display: grid; }
+    .std-size-row { grid-column: 1/-1; margin-bottom: 4px; }
+    .std-size-row label { display: flex; align-items: center; gap: 6px; }
+    .std-size-row label::after { content: ''; flex: 1; height: 1px; background: var(--border); margin-left: 4px; }
+
+    .btn-calc { width: 100%; padding: 14px; font-size: 1rem; font-weight: 600; background: var(--accent); color: #fff; border: none; border-radius: 10px; cursor: pointer; transition: all 0.15s; letter-spacing: -0.01em; margin-bottom: 1.5rem; }
+    .btn-calc:hover { background: var(--accent-dark); transform: translateY(-1px); }
+    .btn-calc:active { transform: translateY(0); }
+
+    .results { display: none; }
+    .results.visible { display: block; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1.25rem; }
+    @media(max-width:500px){ .stats-grid { grid-template-columns: 1fr 1fr; } }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; }
+    .stat-card.hl  { background: var(--accent); border-color: var(--accent); }
+    .stat-card.hl .sv { color: #fff; }
+    .stat-card.hl .sl { color: rgba(255,255,255,0.75); }
+    .stat-card.ok  { background: var(--green-light); border-color: #90d0aa; }
+    .stat-card.ok .sv { color: var(--green); }
+    .sv { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1; color: var(--text); font-family: 'DM Mono', monospace; }
+    .sl { font-size: 0.72rem; color: var(--text2); margin-top: 4px; }
+
+    .schema-wrap { background: var(--surface2); border-radius: 10px; padding: 1.25rem; text-align: center; }
+
+    .formula-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .formula-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .formula-table td:first-child { color: var(--text2); font-size: 0.75rem; font-weight: 500; white-space: nowrap; width: 190px; }
+    .formula-table td:last-child { font-family: 'DM Mono', monospace; font-size: 0.8rem; }
+    .formula-table tr:last-child td { border-bottom: none; }
+
+    .alert { padding: 12px 16px; border-radius: 10px; font-size: 0.85rem; margin-bottom: 1rem; border: 1px solid transparent; line-height: 1.5; }
+    .alert-ok     { background: var(--green-light); border-color: #90d0aa; color: var(--green); }
+    .alert-danger { background: var(--red-light);   border-color: #e0a0a0; color: var(--red); }
+
+    .m-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 0.5rem; }
+    .m-table th { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text2); padding: 7px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    .m-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); font-family: 'DM Mono', monospace; font-size: 0.78rem; }
+    .m-table tr:last-child td { border-bottom: none; }
+    .m-table tr.current-m td { background: var(--accent-light); color: var(--accent); font-weight: 600; }
+
+    #d-custom-row { display: none; }
+    footer { text-align: center; margin-top: 3rem; font-size: 0.72rem; color: var(--text3); line-height: 1.6; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <header>
+    <div class="header-icon">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+        <rect x="4" y="9" width="18" height="8" rx="1"></rect>
+        <line x1="13" y1="4" x2="13" y2="9"></line>
+        <line x1="13" y1="17" x2="13" y2="22"></line>
+        <line x1="8" y1="22" x2="18" y2="22"></line>
+      </svg>
+    </div>
+    <div>
+      <h1>Calculateur de poids de profilé</h1>
+      <p class="subtitle">Section, dimensions, longueur, matériau → masse totale et masse linéique</p>
+    </div>
+  </header>
+
+  <!-- 1. Profil -->
+  <div class="card">
+    <div class="card-title">Type de section</div>
+    <div class="choice-group" id="profil-group" style="margin-bottom:1.25rem;flex-wrap:wrap;">
+
+      <button class="choice-btn active" data-profil="tube_carre" onclick="setProfil(this)">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="4" width="24" height="24" rx="1"></rect>
+          <rect x="10" y="10" width="12" height="12" rx="1"></rect>
+        </svg>
+        Tube carré / rect.
+      </button>
+
+      <button class="choice-btn" data-profil="tube_rond" onclick="setProfil(this)">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="16" cy="16" r="12"></circle>
+          <circle cx="16" cy="16" r="7"></circle>
+        </svg>
+        Tube rond
+      </button>
+
+      <button class="choice-btn" data-profil="rond_plein" onclick="setProfil(this)">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="16" cy="16" r="12" fill="currentColor" opacity=".15"></circle>
+          <circle cx="16" cy="16" r="12"></circle>
+        </svg>
+        Rond plein
+      </button>
+
+      <button class="choice-btn" data-profil="plat" onclick="setProfil(this)">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="10" width="24" height="12" rx="1" fill="currentColor" opacity=".15"></rect>
+          <rect x="4" y="10" width="24" height="12" rx="1"></rect>
+        </svg>
+        Plat / carré plein
+      </button>
+
+      <button class="choice-btn" data-profil="corniere" onclick="setProfil(this)">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M6 6 L6 26 L26 26 L26 20 L12 20 L12 6 Z" fill="currentColor" opacity=".15"></path>
+          <path d="M6 6 L6 26 L26 26 L26 20 L12 20 L12 6 Z"></path>
+        </svg>
+        Cornière (L)
+      </button>
+
+      <button class="choice-btn" data-profil="upn" onclick="setProfil(this)">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M8 5 L8 27 L24 27 L24 21 L14 21 L14 5 Z" fill="currentColor" opacity=".15"></path>
+          <path d="M8 5 L8 27 L24 27 L24 21 L14 21 L14 5 Z"></path>
+        </svg>
+        Profilé U (UPN)
+      </button>
+
+      <button class="choice-btn" data-profil="ipe" onclick="setProfil(this)">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="8" y1="4" x2="24" y2="4"></line>
+          <line x1="8" y1="28" x2="24" y2="28"></line>
+          <line x1="16" y1="4" x2="16" y2="28"></line>
+        </svg>
+        IPE / HEA (I)
+      </button>
+
+    </div>
+
+    <!-- Inputs profil -->
+    <div id="inputs-tube_carre" class="profile-inputs active grid3">
+      <div class="field std-size-row">
+        <label>Taille standard <span class="label-unit">(ou saisie manuelle ci-dessous)</span></label>
+        <select id="std_tube_carre" onchange="applyStandard('tube_carre', this.value)"></select>
+      </div>
+      <div class="field"><label>Largeur extérieure B <span class="label-unit">mm</span></label><input type="number" id="tc_B" value="50" min="1" step="1"></div>
+      <div class="field"><label>Hauteur extérieure H <span class="label-unit">mm</span></label><input type="number" id="tc_H" value="50" min="1" step="1"></div>
+      <div class="field"><label>Épaisseur de paroi e <span class="label-unit">mm</span></label><input type="number" id="tc_e" value="3" min="0.1" step="0.1"></div>
+    </div>
+
+    <div id="inputs-tube_rond" class="profile-inputs grid2">
+      <div class="field std-size-row">
+        <label>Taille standard <span class="label-unit">(ou saisie manuelle ci-dessous)</span></label>
+        <select id="std_tube_rond" onchange="applyStandard('tube_rond', this.value)"></select>
+      </div>
+      <div class="field"><label>Diamètre extérieur D <span class="label-unit">mm</span></label><input type="number" id="tr_D" value="42.4" min="1" step="0.1"></div>
+      <div class="field"><label>Épaisseur de paroi e <span class="label-unit">mm</span></label><input type="number" id="tr_e" value="3" min="0.1" step="0.1"></div>
+    </div>
+
+    <div id="inputs-rond_plein" class="profile-inputs" style="display:none">
+      <div class="field std-size-row" style="margin-bottom:10px;">
+        <label>Taille standard <span class="label-unit">(ou saisie manuelle ci-dessous)</span></label>
+        <select id="std_rond_plein" onchange="applyStandard('rond_plein', this.value)" style="max-width:280px;"></select>
+      </div>
+      <div class="field" style="max-width:220px;"><label>Diamètre D <span class="label-unit">mm</span></label><input type="number" id="rp_D" value="20" min="1" step="0.1"></div>
+    </div>
+
+    <div id="inputs-plat" class="profile-inputs grid2">
+      <div class="field std-size-row">
+        <label>Taille standard <span class="label-unit">(ou saisie manuelle ci-dessous)</span></label>
+        <select id="std_plat" onchange="applyStandard('plat', this.value)"></select>
+      </div>
+      <div class="field"><label>Largeur / côté b <span class="label-unit">mm</span></label><input type="number" id="pl_b" value="50" min="1" step="1"></div>
+      <div class="field"><label>Épaisseur / hauteur h <span class="label-unit">mm</span></label><input type="number" id="pl_h" value="10" min="1" step="0.5"></div>
+      <div style="grid-column:1/-1"><span style="font-size:0.75rem;color:var(--text3);">Pour un carré plein, mettre b = h</span></div>
+    </div>
+
+    <div id="inputs-corniere" class="profile-inputs grid3">
+      <div class="field std-size-row">
+        <label>Taille standard <span class="label-unit">(cornière égale, ou saisie manuelle)</span></label>
+        <select id="std_corniere" onchange="applyStandard('corniere', this.value)"></select>
+      </div>
+      <div class="field"><label>Aile 1 — B <span class="label-unit">mm</span></label><input type="number" id="co_B" value="40" min="1" step="1"></div>
+      <div class="field"><label>Aile 2 — H <span class="label-unit">mm</span></label><input type="number" id="co_H" value="40" min="1" step="1"></div>
+      <div class="field"><label>Épaisseur e <span class="label-unit">mm</span></label><input type="number" id="co_e" value="4" min="0.1" step="0.1"></div>
+      <div style="grid-column:1/-1"><span style="font-size:0.75rem;color:var(--text3);">Calcul simplifié (angle vif, sans rayons de raccordement)</span></div>
+    </div>
+
+    <div id="inputs-upn" class="profile-inputs grid3">
+      <div class="field std-size-row">
+        <label>Taille standard <span class="label-unit">(UPN, ou saisie manuelle)</span></label>
+        <select id="std_upn" onchange="applyStandard('upn', this.value)"></select>
+      </div>
+      <div class="field"><label>Hauteur H <span class="label-unit">mm</span></label><input type="number" id="u_H" value="80" min="1" step="1"></div>
+      <div class="field"><label>Largeur aile B <span class="label-unit">mm</span></label><input type="number" id="u_B" value="45" min="1" step="1"></div>
+      <div class="field"><label>Épaisseur e <span class="label-unit">mm</span></label><input type="number" id="u_e" value="6" min="0.1" step="0.1"></div>
+      <div style="grid-column:1/-1"><span style="font-size:0.75rem;color:var(--text3);">Calcul simplifié à épaisseur unique (âme + ailes), sans rayons de raccordement</span></div>
+    </div>
+
+    <div id="inputs-ipe" class="profile-inputs grid4">
+      <div class="field std-size-row">
+        <label>Taille standard <span class="label-unit">(IPE / HEA, ou saisie manuelle)</span></label>
+        <select id="std_ipe" onchange="applyStandard('ipe', this.value)"></select>
+      </div>
+      <div class="field"><label>Hauteur totale H <span class="label-unit">mm</span></label><input type="number" id="ipe_H" value="100" min="1" step="1"></div>
+      <div class="field"><label>Largeur semelle b <span class="label-unit">mm</span></label><input type="number" id="ipe_b" value="55" min="1" step="1"></div>
+      <div class="field"><label>Ép. âme tw <span class="label-unit">mm</span></label><input type="number" id="ipe_tw" value="4.1" min="0.1" step="0.1"></div>
+      <div class="field"><label>Ép. semelle tf <span class="label-unit">mm</span></label><input type="number" id="ipe_tf" value="5.7" min="0.1" step="0.1"></div>
+    </div>
+  </div>
+
+  <!-- 2. Matériau + longueur -->
+  <div class="card">
+    <div class="card-title">Matériau &amp; longueur</div>
+    <div class="grid3">
+      <div class="field">
+        <label>Matériau</label>
+        <select id="materiau" onchange="onMateriau()">
+          <option value="7850">Acier — ρ = 7,85 kg/dm³</option>
+          <option value="2700">Aluminium — ρ = 2,70 kg/dm³</option>
+          <option value="8000">Inox 304/316L — ρ = 8,00 kg/dm³</option>
+          <option value="8500">Laiton — ρ = 8,50 kg/dm³</option>
+          <option value="8960">Cuivre — ρ = 8,96 kg/dm³</option>
+          <option value="7130">Zinc — ρ = 7,13 kg/dm³</option>
+          <option value="1450">PVC — ρ = 1,45 kg/dm³</option>
+          <option value="1180">PMMA (Plexi) — ρ = 1,18 kg/dm³</option>
+          <option value="700">MDF / bois — ρ = 0,70 kg/dm³</option>
+          <option value="custom">Personnalisé…</option>
+        </select>
+      </div>
+      <div class="field" id="d-custom-row">
+        <label>Masse volumique ρ <span class="label-unit">kg/dm³</span></label>
+        <input type="number" id="d_custom" value="7.85" min="0.01" step="0.01">
+      </div>
+      <div class="field">
+        <label>Longueur L <span class="label-unit">mm</span></label>
+        <input type="number" id="longueur" value="1000" min="1" step="1">
+      </div>
+      <div class="field">
+        <label>Quantité <span class="label-unit">pièces</span></label>
+        <input type="number" id="quantite" value="1" min="1" step="1">
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-calc" onclick="calculate()">Calculer le poids →</button>
+
+  <!-- Résultats -->
+  <div class="results" id="results">
+
+    <div id="alert-zone"></div>
+
+    <!-- Stats -->
+    <div class="stats-grid" id="stats-grid"></div>
+
+    <!-- Schéma section -->
+    <div class="card">
+      <div class="card-title">Section du profilé</div>
+      <div style="display:grid;grid-template-columns:180px 1fr;gap:1.5rem;align-items:center;">
+        <div class="schema-wrap">
+          <svg id="schema-svg" width="140" height="140" viewBox="0 0 140 140"></svg>
+        </div>
+        <div>
+          <div style="font-size:0.8rem;color:var(--text2);margin-bottom:6px;font-weight:500;">Section nette (matière)</div>
+          <div id="section-label" style="font-family:'DM Mono',monospace;font-size:1.1rem;font-weight:600;"></div>
+          <div style="font-size:0.8rem;color:var(--text2);margin:14px 0 6px;font-weight:500;">Masse linéique</div>
+          <div id="linear-label" style="font-family:'DM Mono',monospace;font-size:1.1rem;font-weight:600;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Comparatif matériaux -->
+    <div class="card">
+      <div class="card-title">Comparatif matériaux (à section et longueur identiques)</div>
+      <table class="m-table" id="m-table"></table>
+    </div>
+
+    <!-- Détail calcul -->
+    <div class="card">
+      <div class="card-title">Détail du calcul</div>
+      <table class="formula-table" id="formula-table"></table>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+let currentProfil = 'tube_carre';
+
+// ── Sélecteurs ────────────────────────────────────────────────────────────────
+function setProfil(btn) {
+  document.querySelectorAll('#profil-group .choice-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentProfil = btn.dataset.profil;
+  document.querySelectorAll('.profile-inputs').forEach(el => { el.style.display = 'none'; el.classList.remove('active'); });
+  const t = document.getElementById('inputs-' + currentProfil);
+  if (t) { t.style.display = ''; t.classList.add('active'); }
+}
+
+function onMateriau() {
+  const v = document.getElementById('materiau').value;
+  document.getElementById('d-custom-row').style.display = v === 'custom' ? '' : 'none';
+}
+
+function g(id) { return document.getElementById(id).value; }
+
+// ── Catalogue de tailles standards par forme ─────────────────────────────────
+const STANDARD_SIZES = {
+  tube_carre: [
+    { label: '20 × 20 × 2',  v: { tc_B: 20,  tc_H: 20,  tc_e: 2 } },
+    { label: '25 × 25 × 2',  v: { tc_B: 25,  tc_H: 25,  tc_e: 2 } },
+    { label: '30 × 30 × 2',  v: { tc_B: 30,  tc_H: 30,  tc_e: 2 } },
+    { label: '30 × 30 × 3',  v: { tc_B: 30,  tc_H: 30,  tc_e: 3 } },
+    { label: '40 × 40 × 2',  v: { tc_B: 40,  tc_H: 40,  tc_e: 2 } },
+    { label: '40 × 40 × 3',  v: { tc_B: 40,  tc_H: 40,  tc_e: 3 } },
+    { label: '40 × 20 × 2',  v: { tc_B: 40,  tc_H: 20,  tc_e: 2 } },
+    { label: '50 × 50 × 2',  v: { tc_B: 50,  tc_H: 50,  tc_e: 2 } },
+    { label: '50 × 50 × 3',  v: { tc_B: 50,  tc_H: 50,  tc_e: 3 } },
+    { label: '60 × 40 × 3',  v: { tc_B: 60,  tc_H: 40,  tc_e: 3 } },
+    { label: '60 × 60 × 3',  v: { tc_B: 60,  tc_H: 60,  tc_e: 3 } },
+    { label: '80 × 40 × 3',  v: { tc_B: 80,  tc_H: 40,  tc_e: 3 } },
+    { label: '80 × 80 × 3',  v: { tc_B: 80,  tc_H: 80,  tc_e: 3 } },
+    { label: '100 × 50 × 3', v: { tc_B: 100, tc_H: 50,  tc_e: 3 } },
+    { label: '100 × 100 × 4', v: { tc_B: 100, tc_H: 100, tc_e: 4 } },
+  ],
+  tube_rond: [
+    { label: '15 × 1,5',  v: { tr_D: 15,   tr_e: 1.5 } },
+    { label: '20 × 2',    v: { tr_D: 20,   tr_e: 2 } },
+    { label: '25 × 2',    v: { tr_D: 25,   tr_e: 2 } },
+    { label: '30 × 2',    v: { tr_D: 30,   tr_e: 2 } },
+    { label: '33,7 × 2,6 (DN25)', v: { tr_D: 33.7, tr_e: 2.6 } },
+    { label: '40 × 2',    v: { tr_D: 40,   tr_e: 2 } },
+    { label: '42,4 × 2,6 (DN32)', v: { tr_D: 42.4, tr_e: 2.6 } },
+    { label: '48,3 × 2,6 (DN40)', v: { tr_D: 48.3, tr_e: 2.6 } },
+    { label: '50 × 2',    v: { tr_D: 50,   tr_e: 2 } },
+    { label: '60,3 × 2,9 (DN50)', v: { tr_D: 60.3, tr_e: 2.9 } },
+    { label: '76,1 × 2,9 (DN65)', v: { tr_D: 76.1, tr_e: 2.9 } },
+    { label: '88,9 × 3,2 (DN80)', v: { tr_D: 88.9, tr_e: 3.2 } },
+  ],
+  rond_plein: [
+    { label: '⌀ 6 mm',   v: { rp_D: 6 } },
+    { label: '⌀ 8 mm',   v: { rp_D: 8 } },
+    { label: '⌀ 10 mm',  v: { rp_D: 10 } },
+    { label: '⌀ 12 mm',  v: { rp_D: 12 } },
+    { label: '⌀ 14 mm',  v: { rp_D: 14 } },
+    { label: '⌀ 16 mm',  v: { rp_D: 16 } },
+    { label: '⌀ 18 mm',  v: { rp_D: 18 } },
+    { label: '⌀ 20 mm',  v: { rp_D: 20 } },
+    { label: '⌀ 25 mm',  v: { rp_D: 25 } },
+    { label: '⌀ 30 mm',  v: { rp_D: 30 } },
+    { label: '⌀ 35 mm',  v: { rp_D: 35 } },
+    { label: '⌀ 40 mm',  v: { rp_D: 40 } },
+    { label: '⌀ 50 mm',  v: { rp_D: 50 } },
+    { label: '⌀ 60 mm',  v: { rp_D: 60 } },
+    { label: '⌀ 80 mm',  v: { rp_D: 80 } },
+    { label: '⌀ 100 mm', v: { rp_D: 100 } },
+  ],
+  plat: [
+    { label: '20 × 3',  v: { pl_b: 20,  pl_h: 3 } },
+    { label: '20 × 5',  v: { pl_b: 20,  pl_h: 5 } },
+    { label: '25 × 3',  v: { pl_b: 25,  pl_h: 3 } },
+    { label: '25 × 5',  v: { pl_b: 25,  pl_h: 5 } },
+    { label: '30 × 5',  v: { pl_b: 30,  pl_h: 5 } },
+    { label: '40 × 5',  v: { pl_b: 40,  pl_h: 5 } },
+    { label: '40 × 8',  v: { pl_b: 40,  pl_h: 8 } },
+    { label: '50 × 5',  v: { pl_b: 50,  pl_h: 5 } },
+    { label: '50 × 8',  v: { pl_b: 50,  pl_h: 8 } },
+    { label: '50 × 10', v: { pl_b: 50,  pl_h: 10 } },
+    { label: '60 × 8',  v: { pl_b: 60,  pl_h: 8 } },
+    { label: '80 × 8',  v: { pl_b: 80,  pl_h: 8 } },
+    { label: '80 × 10', v: { pl_b: 80,  pl_h: 10 } },
+    { label: '100 × 10', v: { pl_b: 100, pl_h: 10 } },
+  ],
+  corniere: [
+    { label: '20 × 20 × 3', v: { co_B: 20, co_H: 20, co_e: 3 } },
+    { label: '25 × 25 × 3', v: { co_B: 25, co_H: 25, co_e: 3 } },
+    { label: '30 × 30 × 3', v: { co_B: 30, co_H: 30, co_e: 3 } },
+    { label: '30 × 30 × 4', v: { co_B: 30, co_H: 30, co_e: 4 } },
+    { label: '35 × 35 × 4', v: { co_B: 35, co_H: 35, co_e: 4 } },
+    { label: '40 × 40 × 4', v: { co_B: 40, co_H: 40, co_e: 4 } },
+    { label: '40 × 40 × 5', v: { co_B: 40, co_H: 40, co_e: 5 } },
+    { label: '45 × 45 × 5', v: { co_B: 45, co_H: 45, co_e: 5 } },
+    { label: '50 × 50 × 5', v: { co_B: 50, co_H: 50, co_e: 5 } },
+    { label: '50 × 50 × 6', v: { co_B: 50, co_H: 50, co_e: 6 } },
+    { label: '60 × 60 × 6', v: { co_B: 60, co_H: 60, co_e: 6 } },
+    { label: '65 × 65 × 7', v: { co_B: 65, co_H: 65, co_e: 7 } },
+    { label: '70 × 70 × 7', v: { co_B: 70, co_H: 70, co_e: 7 } },
+    { label: '80 × 80 × 8', v: { co_B: 80, co_H: 80, co_e: 8 } },
+  ],
+  upn: [
+    { label: 'UPN 30',  v: { u_H: 30,  u_B: 33, u_e: 5 } },
+    { label: 'UPN 40',  v: { u_H: 40,  u_B: 35, u_e: 5 } },
+    { label: 'UPN 50',  v: { u_H: 50,  u_B: 38, u_e: 5 } },
+    { label: 'UPN 65',  v: { u_H: 65,  u_B: 42, u_e: 5.5 } },
+    { label: 'UPN 80',  v: { u_H: 80,  u_B: 45, u_e: 6 } },
+    { label: 'UPN 100', v: { u_H: 100, u_B: 50, u_e: 6 } },
+    { label: 'UPN 120', v: { u_H: 120, u_B: 55, u_e: 7 } },
+    { label: 'UPN 140', v: { u_H: 140, u_B: 60, u_e: 7 } },
+    { label: 'UPN 160', v: { u_H: 160, u_B: 65, u_e: 7.5 } },
+    { label: 'UPN 180', v: { u_H: 180, u_B: 70, u_e: 8 } },
+    { label: 'UPN 200', v: { u_H: 200, u_B: 75, u_e: 8.5 } },
+  ],
+  ipe: [
+    { label: 'IPE 80',  v: { ipe_H: 80,  ipe_b: 46,  ipe_tw: 3.8, ipe_tf: 5.2 } },
+    { label: 'IPE 100', v: { ipe_H: 100, ipe_b: 55,  ipe_tw: 4.1, ipe_tf: 5.7 } },
+    { label: 'IPE 120', v: { ipe_H: 120, ipe_b: 64,  ipe_tw: 4.4, ipe_tf: 6.3 } },
+    { label: 'IPE 140', v: { ipe_H: 140, ipe_b: 73,  ipe_tw: 4.7, ipe_tf: 6.9 } },
+    { label: 'IPE 160', v: { ipe_H: 160, ipe_b: 82,  ipe_tw: 5.0, ipe_tf: 7.4 } },
+    { label: 'IPE 180', v: { ipe_H: 180, ipe_b: 91,  ipe_tw: 5.3, ipe_tf: 8.0 } },
+    { label: 'IPE 200', v: { ipe_H: 200, ipe_b: 100, ipe_tw: 5.6, ipe_tf: 8.5 } },
+    { label: 'IPE 220', v: { ipe_H: 220, ipe_b: 110, ipe_tw: 5.9, ipe_tf: 9.2 } },
+    { label: 'IPE 240', v: { ipe_H: 240, ipe_b: 120, ipe_tw: 6.2, ipe_tf: 9.8 } },
+    { label: 'IPE 270', v: { ipe_H: 270, ipe_b: 135, ipe_tw: 6.6, ipe_tf: 10.2 } },
+    { label: 'IPE 300', v: { ipe_H: 300, ipe_b: 150, ipe_tw: 7.1, ipe_tf: 10.7 } },
+    { label: 'HEA 100', v: { ipe_H: 96,  ipe_b: 100, ipe_tw: 5.0, ipe_tf: 8.0 } },
+    { label: 'HEA 120', v: { ipe_H: 114, ipe_b: 120, ipe_tw: 5.0, ipe_tf: 8.0 } },
+    { label: 'HEA 140', v: { ipe_H: 133, ipe_b: 140, ipe_tw: 5.5, ipe_tf: 8.5 } },
+    { label: 'HEA 160', v: { ipe_H: 152, ipe_b: 160, ipe_tw: 6.0, ipe_tf: 9.0 } },
+    { label: 'HEA 200', v: { ipe_H: 190, ipe_b: 200, ipe_tw: 6.5, ipe_tf: 10.0 } },
+  ],
+};
+
+function buildStandardSelects() {
+  Object.keys(STANDARD_SIZES).forEach(profil => {
+    const sel = document.getElementById('std_' + profil);
+    if (!sel) return;
+    let html = '<option value="">Personnalisé (dimensions manuelles)</option>';
+    STANDARD_SIZES[profil].forEach((item, idx) => {
+      html += '<option value="' + idx + '">' + item.label + '</option>';
+    });
+    sel.innerHTML = html;
+  });
+}
+
+function applyStandard(profil, idx) {
+  if (idx === '') return;
+  const item = STANDARD_SIZES[profil][+idx];
+  if (!item) return;
+  Object.entries(item.v).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  });
+}
+
+function watchManualEdits() {
+  Object.keys(STANDARD_SIZES).forEach(profil => {
+    const sel = document.getElementById('std_' + profil);
+    if (!sel) return;
+    const fieldIds = new Set();
+    STANDARD_SIZES[profil].forEach(item => Object.keys(item.v).forEach(id => fieldIds.add(id)));
+    fieldIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', () => { sel.value = ''; });
+    });
+  });
+}
+
+// ── Aire de section (mm²) ───────────────────────────────────────────────────
+function calcAire() {
+  switch (currentProfil) {
+    case 'tube_carre': {
+      const B = +g('tc_B'), H = +g('tc_H'), e = +g('tc_e');
+      const b = B - 2*e, h = H - 2*e;
+      if (e <= 0 || b <= 0 || h <= 0) return { A: null, err: 'Épaisseur trop grande.' };
+      const A = B*H - b*h;
+      return { A, label: 'Tube ' + B + '×' + H + '×' + e, formule: 'A = B·H − (B−2e)·(H−2e)' };
+    }
+    case 'tube_rond': {
+      const D = +g('tr_D'), e = +g('tr_e');
+      const d = D - 2*e;
+      if (d <= 0) return { A: null, err: 'Épaisseur trop grande.' };
+      const A = Math.PI*(D*D - d*d)/4;
+      return { A, label: 'Tube ⌀' + D + '×' + e, formule: 'A = π/4·(D² − d²)' };
+    }
+    case 'rond_plein': {
+      const D = +g('rp_D');
+      const A = Math.PI*D*D/4;
+      return { A, label: 'Rond plein ⌀' + D, formule: 'A = π/4·D²' };
+    }
+    case 'plat': {
+      const b = +g('pl_b'), h = +g('pl_h');
+      const A = b*h;
+      return { A, label: 'Plat ' + b + '×' + h, formule: 'A = b·h' };
+    }
+    case 'corniere': {
+      const B = +g('co_B'), H = +g('co_H'), e = +g('co_e');
+      if (e <= 0 || e >= B || e >= H) return { A: null, err: 'Épaisseur incohérente avec les ailes.' };
+      const A = e*(B + H - e);
+      return { A, label: 'Cornière ' + B + '×' + H + '×' + e, formule: 'A = e·(B + H − e)' };
+    }
+    case 'upn': {
+      const H = +g('u_H'), B = +g('u_B'), e = +g('u_e');
+      if (e <= 0 || H - 2*e <= 0) return { A: null, err: 'Épaisseur trop grande pour la hauteur.' };
+      const A = 2*B*e + (H - 2*e)*e;
+      return { A, label: 'U ' + H + '×' + B + '×' + e, formule: 'A = 2·B·e + (H−2e)·e' };
+    }
+    case 'ipe': {
+      const H = +g('ipe_H'), b = +g('ipe_b'), tw = +g('ipe_tw'), tf = +g('ipe_tf');
+      const hw = H - 2*tf;
+      if (hw <= 0) return { A: null, err: 'Hauteur d\'âme invalide.' };
+      const A = 2*b*tf + hw*tw;
+      return { A, label: 'I H' + H, formule: 'A = 2·b·tf + (H−2tf)·tw' };
+    }
+  }
+}
+
+function fmt(n, dec) {
+  if (n === null || n === undefined || !isFinite(n)) return '—';
+  dec = dec !== undefined ? dec : 2;
+  return n.toLocaleString('fr-FR', { maximumFractionDigits: dec, minimumFractionDigits: 0 });
+}
+
+function fmtKg(n) {
+  if (n >= 1000) return (n/1000).toFixed(3) + ' t';
+  if (n < 1) return (n*1000).toFixed(1) + ' g';
+  return n.toFixed(3) + ' kg';
+}
+
+// ── Calcul principal ──────────────────────────────────────────────────────────
+function calculate() {
+  const alertZone = document.getElementById('alert-zone');
+  alertZone.innerHTML = '';
+
+  const res = calcAire();
+  if (!res || !res.A || res.A <= 0) {
+    alertZone.innerHTML = '<div class="alert alert-danger">⚠ ' + (res ? res.err : 'Erreur de section') + '</div>';
+    return;
+  }
+  const { A, label, formule } = res;
+
+  const matEl = document.getElementById('materiau');
+  const rhoKgDm3 = matEl.value === 'custom' ? +g('d_custom') : (+matEl.value)/1000; // kg/dm³
+  const rho = rhoKgDm3 * 1000; // kg/m³
+
+  const L = +g('longueur');
+  const qte = Math.max(1, Math.round(+g('quantite') || 1));
+
+  if (!rho || rho <= 0 || !L || L <= 0) {
+    alertZone.innerHTML = '<div class="alert alert-danger">Paramètres invalides.</div>'; return;
+  }
+
+  // Masse (kg) = A(mm²) * L(mm) * rho(kg/m³) * 1e-9
+  const massUnit = A * L * rho * 1e-9;
+  const massTotal = massUnit * qte;
+  const massLin = A * rho * 1e-6; // kg/m  (A mm² * rho kg/m³ * 1e-6 = kg/m)
+
+  const matName = matEl.options[matEl.selectedIndex].text;
+
+  // Stats
+  document.getElementById('stats-grid').innerHTML =
+    '<div class="stat-card hl"><div class="sv">' + fmtKg(massTotal) + '</div><div class="sl">Masse totale (' + qte + (qte > 1 ? ' pièces' : ' pièce') + ')</div></div>' +
+    '<div class="stat-card ok"><div class="sv">' + fmtKg(massUnit) + '</div><div class="sl">Masse par pièce</div></div>' +
+    '<div class="stat-card"><div class="sv">' + massLin.toFixed(3) + ' kg/m</div><div class="sl">Masse linéique</div></div>';
+
+  alertZone.innerHTML = '<div class="alert alert-ok">✓ ' + label + ' en ' + matName.split(' — ')[0] + ', L = ' + L.toLocaleString('fr-FR') + ' mm → ' + fmtKg(massTotal) + '.</div>';
+
+  document.getElementById('section-label').textContent = fmt(A, 2) + ' mm²  (' + (A/100).toFixed(3) + ' cm²)';
+  document.getElementById('linear-label').textContent = massLin.toFixed(3) + ' kg/m';
+
+  // Tableau comparatif matériaux
+  const materiaux = [
+    { name: 'Acier', rho: 7850 },
+    { name: 'Aluminium', rho: 2700 },
+    { name: 'Inox 304/316L', rho: 8000 },
+    { name: 'Laiton', rho: 8500 },
+    { name: 'Cuivre', rho: 8960 },
+    { name: 'Zinc', rho: 7130 },
+    { name: 'PVC', rho: 1450 },
+    { name: 'PMMA', rho: 1180 },
+    { name: 'MDF / bois', rho: 700 },
+  ];
+  let mHtml = '<thead><tr><th>Matériau</th><th>ρ (kg/dm³)</th><th>Masse/m</th><th>Masse totale</th></tr></thead><tbody>';
+  materiaux.forEach(m => {
+    const ml = A * m.rho * 1e-6;
+    const mt = A * L * m.rho * 1e-9 * qte;
+    const isCurrent = matEl.value !== 'custom' && Math.abs((+matEl.value) - m.rho) < 1;
+    mHtml += '<tr' + (isCurrent ? ' class="current-m"' : '') + '>' +
+      '<td>' + m.name + (isCurrent ? ' ◀' : '') + '</td>' +
+      '<td>' + (m.rho/1000).toFixed(2) + '</td>' +
+      '<td>' + ml.toFixed(3) + ' kg/m</td>' +
+      '<td>' + fmtKg(mt) + '</td>' +
+    '</tr>';
+  });
+  document.getElementById('m-table').innerHTML = mHtml + '</tbody>';
+
+  // Tableau détail
+  document.getElementById('formula-table').innerHTML =
+    '<tr><td>Profil</td><td>' + label + '</td></tr>' +
+    '<tr><td>Formule section</td><td>' + formule + '</td></tr>' +
+    '<tr><td>Section A</td><td>' + fmt(A,2) + ' mm²</td></tr>' +
+    '<tr><td>Longueur L</td><td>' + L.toLocaleString('fr-FR') + ' mm</td></tr>' +
+    '<tr><td>Matériau</td><td>' + matName + '</td></tr>' +
+    '<tr><td>Masse volumique ρ</td><td>' + rhoKgDm3.toFixed(3) + ' kg/dm³  (' + rho.toFixed(0) + ' kg/m³)</td></tr>' +
+    '<tr><td>Formule masse</td><td>m = A × L × ρ  (avec conversion d\'unités mm² · mm · kg/m³)</td></tr>' +
+    '<tr><td>Masse linéique</td><td>' + massLin.toFixed(4) + ' kg/m</td></tr>' +
+    '<tr><td>Masse par pièce</td><td><strong>' + fmtKg(massUnit) + '</strong></td></tr>' +
+    '<tr><td>Quantité</td><td>' + qte + '</td></tr>' +
+    '<tr><td>Masse totale</td><td><strong>' + fmtKg(massTotal) + '</strong>  (' + massTotal.toFixed(3) + ' kg)</td></tr>';
+
+  drawSchema(currentProfil);
+
+  document.getElementById('results').classList.add('visible');
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── Schéma SVG de la section ──────────────────────────────────────────────────
+function drawSchema(profil) {
+  const svg = document.getElementById('schema-svg');
+  const ac = '#1a3faa';
+  const W = 140, H = 140, cx = 70, cy = 70;
+  let s = '';
+
+  switch (profil) {
+    case 'tube_carre': {
+      s += `<rect x="20" y="20" width="100" height="100" fill="${ac}" opacity=".15" stroke="${ac}" stroke-width="2"/>`;
+      s += `<rect x="42" y="42" width="56" height="56" fill="var(--surface2)" stroke="${ac}" stroke-width="1.5"/>`;
+      break;
+    }
+    case 'tube_rond': {
+      s += `<circle cx="${cx}" cy="${cy}" r="48" fill="${ac}" opacity=".15" stroke="${ac}" stroke-width="2"/>`;
+      s += `<circle cx="${cx}" cy="${cy}" r="30" fill="var(--surface2)" stroke="${ac}" stroke-width="1.5"/>`;
+      break;
+    }
+    case 'rond_plein': {
+      s += `<circle cx="${cx}" cy="${cy}" r="48" fill="${ac}" opacity=".18" stroke="${ac}" stroke-width="2"/>`;
+      break;
+    }
+    case 'plat': {
+      s += `<rect x="15" y="46" width="110" height="48" fill="${ac}" opacity=".18" stroke="${ac}" stroke-width="2"/>`;
+      break;
+    }
+    case 'corniere': {
+      s += `<path d="M20 20 L20 120 L120 120 L120 96 L44 96 L44 20 Z" fill="${ac}" opacity=".18" stroke="${ac}" stroke-width="2" stroke-linejoin="round"/>`;
+      break;
+    }
+    case 'upn': {
+      s += `<path d="M32 18 L32 122 L108 122 L108 102 L54 102 L54 38 L108 38 L108 18 Z" fill="${ac}" opacity=".18" stroke="${ac}" stroke-width="2" stroke-linejoin="round"/>`;
+      break;
+    }
+    case 'ipe': {
+      s += `<path d="M28 18 L112 18 L112 34 L78 34 L78 106 L112 106 L112 122 L28 122 L28 106 L62 106 L62 34 L28 34 Z" fill="${ac}" opacity=".18" stroke="${ac}" stroke-width="2" stroke-linejoin="round"/>`;
+      break;
+    }
+  }
+  svg.innerHTML = s;
+}
+
+onMateriau();
+buildStandardSelects();
+watchManualEdits();
+calculate();
+</script>
+
+<footer>
+  Masse = Section nette × Longueur × Masse volumique — sections simplifiées (angles vifs, sans rayons de raccordement ni tolérances de laminage).<br>
+  Pour des profilés normalisés (IPE, HEA, UPN…), se référer aux tables constructeur pour la masse linéique exacte.
+</footer>
+
+<script>
+// Auto-resize: informe la page parente (WordPress) de la hauteur reelle du contenu
+function sendHeight() {
+  window.parent.postMessage({ npCalcHeight: document.body.scrollHeight }, '*');
+}
+if (window.ResizeObserver) {
+  new ResizeObserver(sendHeight).observe(document.body);
+} else {
+  window.addEventListener('resize', sendHeight);
+  setInterval(sendHeight, 1000);
+}
+window.addEventListener('load', sendHeight);
+sendHeight();
+</script>
+</body>
+</html>
