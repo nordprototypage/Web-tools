@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Optimiseur de débit barres métal</title>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -16,7 +16,7 @@
       --steel: #2d4a6e; --steel-light: #e6edf5;
       --amber: #b86a10; --amber-light: #fdf0e0;
     }
-    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 2rem 1rem; }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 2rem 1rem; }
     .app { max-width: 960px; margin: 0 auto; }
 
     header { margin-bottom: 2.5rem; display: flex; align-items: flex-start; gap: 1.25rem; }
@@ -37,7 +37,7 @@
     label { display: block; font-size: 0.8rem; color: var(--text2); margin-bottom: 5px; font-weight: 500; }
     input[type="number"], input[type="text"], select {
       width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
-      font-family: 'DM Mono', monospace; font-size: 0.875rem; color: var(--text);
+      font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.875rem; color: var(--text);
       background: var(--bg); transition: border-color 0.15s; outline: none;
     }
     input:focus, select:focus { border-color: var(--accent); background: var(--surface); }
@@ -45,7 +45,7 @@
     .input-suffix input { flex: 1; }
     .suffix-label { font-size: 0.8rem; color: var(--text3); white-space: nowrap; }
 
-    .btn { padding: 9px 16px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: all 0.15s; border: 1px solid transparent; white-space: nowrap; }
+    .btn { padding: 9px 16px; border-radius: 8px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: all 0.15s; border: 1px solid transparent; white-space: nowrap; }
     .btn-ghost { background: transparent; border-color: var(--border2); color: var(--text2); }
     .btn-ghost:hover { background: var(--surface2); }
     .btn-accent { background: var(--accent); color: #fff; }
@@ -68,10 +68,10 @@
     /* Pièces */
     .profile-group { margin-bottom: 1rem; }
     .profile-header { display: flex; align-items: center; justify-content: space-between; background: var(--steel-light); border: 1px solid #c2d0e0; border-radius: 10px; padding: 9px 14px; margin-bottom: 7px; }
-    .profile-name { font-family: 'DM Mono', monospace; font-weight: 500; font-size: 0.875rem; color: var(--steel); }
+    .profile-name { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 500; font-size: 0.875rem; color: var(--steel); }
     .profile-meta { font-size: 0.75rem; color: var(--text3); }
     .pieces-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
-    .piece-tag { display: inline-flex; align-items: center; gap: 5px; background: var(--steel-light); border: 1px solid #c2d0e0; border-radius: 6px; padding: 4px 10px; font-family: 'DM Mono', monospace; font-size: 0.78rem; color: var(--steel); }
+    .piece-tag { display: inline-flex; align-items: center; gap: 5px; background: var(--steel-light); border: 1px solid #c2d0e0; border-radius: 6px; padding: 4px 10px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.78rem; color: var(--steel); }
     .piece-tag button { background: none; border: none; cursor: pointer; color: #8fa5be; font-size: 14px; line-height: 1; padding: 0; transition: color 0.1s; }
     .piece-tag button:hover { color: var(--accent); }
     .empty-hint { font-size: 0.8rem; color: var(--text3); font-style: italic; padding: 4px 0; display: block; }
@@ -103,13 +103,13 @@
 
     .bars-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
     .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
-    .bar-num { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: var(--text3); width: 34px; flex-shrink: 0; }
+    .bar-num { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.7rem; color: var(--text3); width: 34px; flex-shrink: 0; }
     .bar-visual { flex: 1; height: 30px; display: flex; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); background: var(--bg); min-width: 0; }
-    .seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-family: 'DM Mono', monospace; font-weight: 500; overflow: hidden; cursor: default; transition: opacity 0.12s; white-space: nowrap; }
+    .seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 500; overflow: hidden; cursor: default; transition: opacity 0.12s; white-space: nowrap; }
     .seg:hover { opacity: 0.8; }
     .seg-waste { background: repeating-linear-gradient(45deg, var(--border), var(--border) 2px, var(--bg) 2px, var(--bg) 8px); }
     .seg-kerf { background: #e0dcd6; }
-    .bar-info { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: var(--text3); width: 72px; flex-shrink: 0; text-align: right; }
+    .bar-info { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.7rem; color: var(--text3); width: 72px; flex-shrink: 0; text-align: right; }
 
     .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
     .legend-item { display: flex; align-items: center; gap: 5px; font-size: 0.72rem; color: var(--text2); }
@@ -117,18 +117,19 @@
 
     .summary-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
     .summary-table th { text-align: left; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text2); padding: 8px 12px; border-bottom: 1px solid var(--border); }
-    .summary-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); font-family: 'DM Mono', monospace; font-size: 0.82rem; }
+    .summary-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.82rem; }
     .summary-table tbody tr:last-child td { border-bottom: none; }
     .summary-table tfoot td { font-weight: 600; background: var(--surface2); border-top: 1px solid var(--border); border-bottom: none; }
-    .tag-p { display: inline-block; background: var(--steel-light); color: var(--steel); border-radius: 5px; padding: 2px 8px; font-size: 0.72rem; font-family: 'DM Mono', monospace; }
+    .tag-p { display: inline-block; background: var(--steel-light); color: var(--steel); border-radius: 5px; padding: 2px 8px; font-size: 0.72rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
 
-    .tooltip { position: fixed; background: rgba(26,25,23,0.9); color: #fff; font-family: 'DM Mono', monospace; font-size: 0.72rem; padding: 5px 10px; border-radius: 6px; pointer-events: none; z-index: 9999; display: none; white-space: nowrap; }
+    .tooltip { position: fixed; background: rgba(26,25,23,0.9); color: #fff; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.72rem; padding: 5px 10px; border-radius: 6px; pointer-events: none; z-index: 9999; display: none; white-space: nowrap; }
 
     .sep { display: flex; align-items: center; gap: 10px; margin: 1.25rem 0; }
     .sep::before, .sep::after { content:''; flex:1; height:1px; background: var(--border); }
     .sep span { font-size: 0.75rem; color: var(--text3); white-space: nowrap; }
     footer { text-align: center; margin-top: 3rem; font-size: 0.72rem; color: var(--text3); }
-  </style>
+  .alert-info{background:#e6edf5;border:1px solid #b8c9dc;color:#2d4a6e;line-height:1.45;padding:12px 16px;border-radius:10px;font-size:0.85rem;margin-bottom:1.25rem}.alert-info a{color:inherit;text-decoration:underline}
+</style>
 </head>
 <body>
 
@@ -144,6 +145,7 @@
       <p class="subtitle">Import CSV / Excel depuis votre logiciel · Groupement par profil · Visualisation barre par barre</p>
     </div>
   </header>
+<div class="alert-info" role="note"><strong>Outil indicatif.</strong> Optimisation approchée (algorithme « first fit decreasing ») : le plan proposé est bon mais pas forcément le meilleur possible. Le trait de scie est déduit entre chaque pièce ; vérifiez les longueurs réelles des barres et l'équerrage des extrémités avant de couper. L'utilisateur reste seul responsable de l'usage des résultats. <a href="https://nord-prototypage.fr/conditions-generales-de-vente/" target="_top" rel="noopener">Voir nos conditions générales de vente</a>.</div>
 
   <!-- Paramètres + Import -->
   <div class="grid2">
@@ -159,7 +161,7 @@
       <div class="field">
         <label>Perte au trait de scie</label>
         <div class="input-suffix">
-          <input type="number" id="kerfWidth" value="2" min="0" step="1">
+          <input type="number" id="kerfWidth" value="2" min="0" step="0.1">
           <span class="suffix-label">mm / coupe</span>
         </div>
       </div>
@@ -278,7 +280,7 @@ function handleFile(file) {
       if (rows.length < 2) { showStatus('Fichier vide ou non reconnu.', 'warn'); return; }
       importedHeaders = rows[0].map(String);
       importedRows = rows.slice(1).filter(r => r.some(c => String(c).trim() !== ''));
-      showStatus('✓ ' + importedRows.length + ' lignes chargées depuis "' + file.name + '"', 'ok');
+      showStatus('✓ ' + importedRows.length + ' lignes chargées depuis "' + esc(file.name) + '"', 'ok');
       showMappingUI();
     } catch(err) {
       showStatus('Erreur de lecture : ' + err.message, 'warn');
@@ -312,7 +314,7 @@ function showMappingUI() {
   ['col-profile','col-length','col-qty'].forEach(id => {
     const sel = document.getElementById(id);
     sel.innerHTML = '<option value="-1">— ignorer —</option>' +
-      importedHeaders.map((h, i) => '<option value="' + i + '">' + h + '</option>').join('');
+      importedHeaders.map((h, i) => '<option value="' + i + '">' + esc(h) + '</option>').join('');
     const lower = importedHeaders.map(h => h.toLowerCase());
     const found = lower.findIndex(h => autoMap[id].some(k => h.includes(k)));
     if (found >= 0) sel.value = found;
@@ -332,7 +334,9 @@ function applyMapping() {
     const raw = String(row[ci.length]).replace(',', '.').replace(/[^\d.]/g, '');
     const len = parseFloat(raw);
     if (!len || len <= 0) { skipped++; return; }
-    const qty = ci.qty >= 0 ? (parseInt(row[ci.qty]) || 1) : 1;
+    const qv = ci.qty >= 0 ? parseInt(row[ci.qty]) : 1;
+    const qty = isNaN(qv) ? 1 : qv;
+    if (qty <= 0) { skipped++; return; }
     const profile = ci.profile >= 0 ? String(row[ci.profile]).trim() : 'Inconnu';
     for (let i = 0; i < qty; i++) pieces.push({ profile, len });
     added += qty;
@@ -347,6 +351,7 @@ function addManual() {
   const profile = document.getElementById('man-profile').value.trim() || 'Autre';
   const len = parseFloat(document.getElementById('man-len').value);
   const qty = parseInt(document.getElementById('man-qty').value) || 1;
+  if (qty < 1) return;
   if (!len || len <= 0) { document.getElementById('man-len').focus(); return; }
   for (let i = 0; i < qty; i++) pieces.push({ profile, len });
   document.getElementById('man-len').value = '';
@@ -390,7 +395,7 @@ function renderPieces() {
     ).join('');
     return '<div class="profile-group">' +
       '<div class="profile-header">' +
-        '<span class="profile-name">' + prof + '</span>' +
+        '<span class="profile-name">' + esc(prof) + '</span>' +
         '<span class="profile-meta">' + items.length + ' pièce' + (items.length > 1 ? 's' : '') + ' · ' + (totalLen / 1000).toFixed(2) + ' m</span>' +
       '</div>' +
       '<div class="pieces-wrap">' + tags + '</div>' +
@@ -399,24 +404,29 @@ function renderPieces() {
 }
 
 // ── Algorithme FFD ────────────────────────────────────────────────────────────
+// Un trait de scie sépare deux pièces voisines, et la dernière pièce de la chute.
+// Une pièce peut finir exactement en bout de barre (pas de trait de scie après elle).
+function barUsed(bar, kerf) { return bar.reduce((s, c) => s + c, 0) + kerf * (bar.length - 1); }
+function barWaste(bar, refLen, kerf) { const r = refLen - barUsed(bar, kerf); return r > kerf ? r - kerf : 0; }   // chute réelle, trait final déduit
 function optimizeFFD(cuts, refLen, kerf) {
   const sorted = [...cuts].sort((a, b) => b - a);
   const bars = [];
   sorted.forEach(cut => {
     let placed = false;
     for (const bar of bars) {
-      const used = bar.reduce((s, c) => s + c, 0) + kerf * bar.length;
-      if (refLen - used >= cut + kerf) { bar.push(cut); placed = true; break; }
+      if (barUsed(bar, kerf) + kerf + cut <= refLen) { bar.push(cut); placed = true; break; }
     }
     if (!placed) bars.push([cut]);
   });
   return bars;
 }
+function fmtMm(v) { return String(Math.round(v * 10) / 10).replace('.', ','); }
+function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
 
 // ── Calcul principal ──────────────────────────────────────────────────────────
 function calculate() {
-  const refLen = parseInt(document.getElementById('refLen').value);
-  const kerf   = parseInt(document.getElementById('kerfWidth').value) || 0;
+  const refLen = parseFloat(document.getElementById('refLen').value);
+  const kerf   = Math.max(0, parseFloat(document.getElementById('kerfWidth').value) || 0);
 
   if (!refLen || refLen <= 0) { alert('Longueur de référence invalide'); return; }
   if (pieces.length === 0)   { alert('Ajoutez au moins une pièce');      return; }
@@ -429,11 +439,11 @@ function calculate() {
 
   let allAlerts = [];
   let summaryRows = [];
-  let grandBars = 0, grandMat = 0, grandWaste = 0;
+  let grandBars = 0, grandMat = 0, grandWaste = 0, grandCuts = 0;
 
   Object.entries(groups).forEach(([prof, items]) => {
     const tooLong = items.filter(p => p.len > refLen);
-    if (tooLong.length) allAlerts.push(prof + ' : ' + tooLong.length + ' pièce(s) ignorée(s) > ' + refLen + ' mm');
+    if (tooLong.length) allAlerts.push(esc(prof) + ' : ' + tooLong.length + ' pièce(s) ignorée(s) > ' + refLen + ' mm');
     const valid = items.filter(p => p.len <= refLen);
     if (!valid.length) return;
 
@@ -442,10 +452,8 @@ function calculate() {
 
     const totalCuts  = cuts.reduce((s, c) => s + c, 0);
     const totalMat   = bars.length * refLen;
-    const totalWaste = bars.reduce((s, bar) => {
-      const used = bar.reduce((a, c) => a + c, 0) + kerf * bar.length;
-      return s + (refLen - used);
-    }, 0);
+    const totalWaste = bars.reduce((s, bar) => s + barWaste(bar, refLen, kerf), 0);
+    grandCuts += totalCuts;
     const efficiency = ((totalCuts / totalMat) * 100).toFixed(1);
 
     grandBars  += bars.length;
@@ -465,7 +473,7 @@ function calculate() {
     const safeId = 'prof_' + prof.replace(/[^a-z0-9]/gi, '_');
     section.innerHTML =
       '<div class="rg-header">' +
-        '<span class="rg-title">' + prof + '</span>' +
+        '<span class="rg-title">' + esc(prof) + '</span>' +
         '<span class="rg-sub">' + bars.length + ' barre' + (bars.length > 1 ? 's' : '') +
           ' · ' + efficiency + '% rendement · ' + (totalWaste / 1000).toFixed(2) + ' m de chute</span>' +
       '</div>' +
@@ -486,8 +494,7 @@ function calculate() {
     const legendDiv = section.querySelector('#lg_' + safeId);
 
     bars.forEach((bar, bi) => {
-      const used  = bar.reduce((s, c) => s + c, 0) + kerf * bar.length;
-      const waste = refLen - used;
+      const waste = barWaste(bar, refLen, kerf), finalKerf = refLen - barUsed(bar, kerf) > 0 ? Math.min(kerf, refLen - barUsed(bar, kerf)) : 0;
 
       const row    = document.createElement('div'); row.className = 'bar-row';
       const num    = document.createElement('div'); num.className = 'bar-num'; num.textContent = '#' + (bi + 1);
@@ -514,11 +521,17 @@ function calculate() {
         }
       });
 
+      if (finalKerf > 0) {
+        const ks = document.createElement('div');
+        ks.className = 'seg seg-kerf';
+        ks.style.width = (finalKerf / refLen * 100).toFixed(3) + '%';
+        visual.appendChild(ks);
+      }
       if (waste > 0) {
         const ws = document.createElement('div');
         ws.className = 'seg seg-waste';
         ws.style.width = (waste / refLen * 100).toFixed(3) + '%';
-        ws.addEventListener('mouseenter', e => showTip(e, 'Chute : ' + waste + ' mm'));
+        ws.addEventListener('mouseenter', e => showTip(e, 'Chute : ' + fmtMm(waste) + ' mm'));
         ws.addEventListener('mousemove', moveTip);
         ws.addEventListener('mouseleave', hideTip);
         visual.appendChild(ws);
@@ -526,7 +539,7 @@ function calculate() {
 
       const info = document.createElement('div');
       info.className = 'bar-info';
-      info.textContent = waste > 0 ? waste + ' mm' : '✓';
+      info.textContent = waste > 0 ? fmtMm(waste) + ' mm' : '✓';
 
       row.appendChild(num); row.appendChild(visual); row.appendChild(info);
       barsDiv.appendChild(row);
@@ -549,12 +562,12 @@ function calculate() {
   }
 
   // Tableau récap
-  const grandEff = grandMat > 0 ? (((grandMat - grandWaste) / grandMat) * 100).toFixed(1) : '—';
+  const grandEff = grandMat > 0 ? ((grandCuts / grandMat) * 100).toFixed(1) : '—';
   document.getElementById('summary-table').innerHTML =
     '<thead><tr><th>Profil</th><th>Barres à acheter</th><th>Matière totale</th><th>Chute totale</th><th>Rendement</th></tr></thead>' +
     '<tbody>' + summaryRows.map(r =>
       '<tr>' +
-        '<td><span class="tag-p">' + r.prof + '</span></td>' +
+        '<td><span class="tag-p">' + esc(r.prof) + '</span></td>' +
         '<td>' + r.bars + ' barre' + (r.bars > 1 ? 's' : '') + '</td>' +
         '<td>' + (r.totalMat / 1000).toFixed(2) + ' m</td>' +
         '<td>' + (r.totalWaste / 1000).toFixed(2) + ' m</td>' +
@@ -585,7 +598,8 @@ renderPieces();
 <script>
 // Auto-resize: informe la page parente (WordPress) de la hauteur reelle du contenu
 function sendHeight() {
-  window.parent.postMessage({ npCalcHeight: document.body.scrollHeight }, '*');
+  let o = '*'; try { o = new URL(document.referrer).origin; } catch (e) {}
+  window.parent.postMessage({ npCalcHeight: document.body.scrollHeight }, o);
 }
 if (window.ResizeObserver) {
   new ResizeObserver(sendHeight).observe(document.body);
