@@ -173,7 +173,7 @@
           <polygon points="40,14 37,8 43,8" fill="#1a3faa"></polygon>
         </svg>
         Bi-appui simple
-        <div class="cb-label">charge au centre</div>
+        <div class="cb-label">appuis simples</div>
       </button>
 
       <button class="choice-btn" data-appui="console" onclick="setAppui(this)">
@@ -198,7 +198,7 @@
           <polygon points="40,14 37,8 43,8" fill="#1a3faa"></polygon>
         </svg>
         Encastré–encastré
-        <div class="cb-label">charge au centre</div>
+        <div class="cb-label">deux encastrements</div>
       </button>
 
     </div>
@@ -368,6 +368,18 @@ function setAppui(btn) {
   btn.classList.add('active');
   currentAppui = btn.dataset.appui;
   const Lp = num('longueur'); if (Lp > 0) $('position').value = currentAppui === 'console' ? Lp : Lp / 2;
+  prevL = Lp;
+}
+
+// Si l'effort était au centre (ou en bout pour la console), il y reste quand L change
+let prevL = 1000;
+function onLongueur() {
+  const L = num('longueur'), a = num('position');
+  if (L > 0 && prevL > 0) {
+    const ref = currentAppui === 'console' ? prevL : prevL / 2;
+    if (Math.abs(a - ref) < 1e-9) $('position').value = currentAppui === 'console' ? L : L / 2;
+  }
+  if (L > 0) prevL = L;
 }
 
 function setProfil(btn) {
@@ -383,7 +395,7 @@ function setProfil(btn) {
 
 function onMateriau() {
   const val = document.getElementById('materiau').value;
-  document.getElementById('e-custom-row').style.display = val === 'custom' ? '' : 'none';
+  document.getElementById('e-custom-row').style.display = val === 'custom' ? 'block' : 'none';
 }
 
 // ── Données profilés : [désignation, H, b, tw, tf, Iy catalogue cm⁴] ─────────
@@ -622,6 +634,7 @@ document.addEventListener('input', e => {
   const id = e.target.id;
   if (id === 'ipe_ref') applyRef();
   else if (IPE_FIELDS.includes(id)) $('ipe_ref').value = '';
+  else if (id === 'longueur') onLongueur();
   calculate();
 });
 document.addEventListener('click', e => {
