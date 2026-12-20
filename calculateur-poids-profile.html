@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Calculateur de poids — Profilés</title>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -16,7 +16,7 @@
       --amber: #b86a10; --amber-light: #fdf0e0;
       --red: #b03030; --red-light: #faeaea;
     }
-    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 2rem 1rem; }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 2rem 1rem; }
     .app { max-width: 900px; margin: 0 auto; }
 
     header { margin-bottom: 2.5rem; display: flex; align-items: flex-start; gap: 1.25rem; }
@@ -38,7 +38,7 @@
     .label-unit { font-weight: 400; color: var(--text3); font-size: 0.75rem; margin-left: 3px; }
     input[type="number"], select {
       width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
-      font-family: 'DM Mono', monospace; font-size: 0.875rem; color: var(--text);
+      font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.875rem; color: var(--text);
       background: var(--bg); transition: border-color 0.15s; outline: none; appearance: none;
     }
     input:focus, select:focus { border-color: var(--accent); background: var(--surface); }
@@ -47,13 +47,13 @@
     .choice-btn {
       flex: 1; min-width: 100px; padding: 10px 8px; border: 1px solid var(--border2);
       border-radius: 10px; background: var(--bg); cursor: pointer; text-align: center;
-      transition: all 0.15s; font-family: 'DM Sans', sans-serif; font-size: 0.78rem;
+      transition: all 0.15s; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 0.78rem;
       color: var(--text2); line-height: 1.3;
     }
     .choice-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
     .choice-btn.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent); font-weight: 600; }
     .choice-btn svg { display: block; margin: 0 auto 5px; }
-    .choice-btn .cb-sub { font-size: 0.7rem; color: inherit; opacity: 0.8; margin-top: 2px; font-family: 'DM Mono', monospace; }
+    .choice-btn .cb-sub { font-size: 0.7rem; color: inherit; opacity: 0.8; margin-top: 2px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
 
     .profile-inputs { display: none; }
     .profile-inputs.active { display: grid; }
@@ -76,7 +76,7 @@
     .stat-card.hl .sl { color: rgba(255,255,255,0.75); }
     .stat-card.ok  { background: var(--green-light); border-color: #90d0aa; }
     .stat-card.ok .sv { color: var(--green); }
-    .sv { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1; color: var(--text); font-family: 'DM Mono', monospace; }
+    .sv { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1; color: var(--text); font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
     .sl { font-size: 0.72rem; color: var(--text2); margin-top: 4px; }
 
     .schema-wrap { background: var(--surface2); border-radius: 10px; padding: 1.25rem; text-align: center; }
@@ -84,7 +84,7 @@
     .formula-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     .formula-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
     .formula-table td:first-child { color: var(--text2); font-size: 0.75rem; font-weight: 500; white-space: nowrap; width: 190px; }
-    .formula-table td:last-child { font-family: 'DM Mono', monospace; font-size: 0.8rem; }
+    .formula-table td:last-child { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.8rem; }
     .formula-table tr:last-child td { border-bottom: none; }
 
     .alert { padding: 12px 16px; border-radius: 10px; font-size: 0.85rem; margin-bottom: 1rem; border: 1px solid transparent; line-height: 1.5; }
@@ -93,13 +93,14 @@
 
     .m-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 0.5rem; }
     .m-table th { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text2); padding: 7px 12px; border-bottom: 1px solid var(--border); text-align: left; }
-    .m-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); font-family: 'DM Mono', monospace; font-size: 0.78rem; }
+    .m-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.78rem; }
     .m-table tr:last-child td { border-bottom: none; }
     .m-table tr.current-m td { background: var(--accent-light); color: var(--accent); font-weight: 600; }
 
     #d-custom-row { display: none; }
     footer { text-align: center; margin-top: 3rem; font-size: 0.72rem; color: var(--text3); line-height: 1.6; }
-  </style>
+  .alert-info{background:#e6edf5;border:1px solid #b8c9dc;color:#2d4a6e;line-height:1.45;padding:12px 16px;border-radius:10px;font-size:0.85rem;margin-bottom:1.25rem}.alert-info a{color:inherit;text-decoration:underline}
+</style>
 </head>
 <body>
 
@@ -119,6 +120,7 @@
       <p class="subtitle">Section, dimensions, longueur, matériau → masse totale et masse linéique</p>
     </div>
   </header>
+<div class="alert-info" role="note"><strong>Outil indicatif.</strong> Masse théorique calculée à partir de la section nominale et d'une masse volumique moyenne. Les tolérances de laminage, les nuances exactes et les revêtements (galvanisation, peinture) font varier la masse réelle de quelques %. Ne remplace pas les données du fournisseur ; l'utilisateur reste seul responsable de l'usage des résultats. <a href="https://nord-prototypage.fr/conditions-generales-de-vente/" target="_top" rel="noopener">Voir nos conditions générales de vente</a>.</div>
 
   <!-- 1. Profil -->
   <div class="card">
@@ -240,8 +242,9 @@
       </div>
       <div class="field"><label>Hauteur H <span class="label-unit">mm</span></label><input type="number" id="u_H" value="80" min="1" step="1"></div>
       <div class="field"><label>Largeur aile B <span class="label-unit">mm</span></label><input type="number" id="u_B" value="45" min="1" step="1"></div>
-      <div class="field"><label>Épaisseur e <span class="label-unit">mm</span></label><input type="number" id="u_e" value="6" min="0.1" step="0.1"></div>
-      <div style="grid-column:1/-1"><span style="font-size:0.75rem;color:var(--text3);">Calcul simplifié à épaisseur unique (âme + ailes), sans rayons de raccordement</span></div>
+      <div class="field"><label>Épaisseur âme tw <span class="label-unit">mm</span></label><input type="number" id="u_e" value="6" min="0.1" step="0.1"></div>
+      <div class="field"><label>Épaisseur aile tf <span class="label-unit">mm</span></label><input type="number" id="u_tf" value="8" min="0.1" step="0.1"></div>
+      <div style="grid-column:1/-1"><span style="font-size:0.75rem;color:var(--text3);">Taille de la liste : section du catalogue (ailes inclinées et congés inclus). Cotes modifiées : ailes d'épaisseur constante, sans congés.</span></div>
     </div>
 
     <div id="inputs-ipe" class="profile-inputs grid4">
@@ -309,9 +312,9 @@
         </div>
         <div>
           <div style="font-size:0.8rem;color:var(--text2);margin-bottom:6px;font-weight:500;">Section nette (matière)</div>
-          <div id="section-label" style="font-family:'DM Mono',monospace;font-size:1.1rem;font-weight:600;"></div>
+          <div id="section-label" style="font-family:ui-monospace, 'SF Mono', Menlo, Consolas, monospace;font-size:1.1rem;font-weight:600;"></div>
           <div style="font-size:0.8rem;color:var(--text2);margin:14px 0 6px;font-weight:500;">Masse linéique</div>
-          <div id="linear-label" style="font-family:'DM Mono',monospace;font-size:1.1rem;font-weight:600;"></div>
+          <div id="linear-label" style="font-family:ui-monospace, 'SF Mono', Menlo, Consolas, monospace;font-size:1.1rem;font-weight:600;"></div>
         </div>
       </div>
     </div>
@@ -347,7 +350,7 @@ function setProfil(btn) {
 
 function onMateriau() {
   const v = document.getElementById('materiau').value;
-  document.getElementById('d-custom-row').style.display = v === 'custom' ? '' : 'none';
+  document.getElementById('d-custom-row').style.display = v === 'custom' ? 'block' : 'none';
 }
 
 function g(id) { return document.getElementById(id).value; }
@@ -436,35 +439,35 @@ const STANDARD_SIZES = {
     { label: '80 × 80 × 8', v: { co_B: 80, co_H: 80, co_e: 8 } },
   ],
   upn: [
-    { label: 'UPN 30',  v: { u_H: 30,  u_B: 33, u_e: 5 } },
-    { label: 'UPN 40',  v: { u_H: 40,  u_B: 35, u_e: 5 } },
-    { label: 'UPN 50',  v: { u_H: 50,  u_B: 38, u_e: 5 } },
-    { label: 'UPN 65',  v: { u_H: 65,  u_B: 42, u_e: 5.5 } },
-    { label: 'UPN 80',  v: { u_H: 80,  u_B: 45, u_e: 6 } },
-    { label: 'UPN 100', v: { u_H: 100, u_B: 50, u_e: 6 } },
-    { label: 'UPN 120', v: { u_H: 120, u_B: 55, u_e: 7 } },
-    { label: 'UPN 140', v: { u_H: 140, u_B: 60, u_e: 7 } },
-    { label: 'UPN 160', v: { u_H: 160, u_B: 65, u_e: 7.5 } },
-    { label: 'UPN 180', v: { u_H: 180, u_B: 70, u_e: 8 } },
-    { label: 'UPN 200', v: { u_H: 200, u_B: 75, u_e: 8.5 } },
+    { label: 'UPN 30', A: 5.44, v: { u_H: 30, u_B: 33, u_e: 5, u_tf: 7 } },
+    { label: 'UPN 40', A: 6.21, v: { u_H: 40, u_B: 35, u_e: 5, u_tf: 7 } },
+    { label: 'UPN 50', A: 7.12, v: { u_H: 50, u_B: 38, u_e: 5, u_tf: 7 } },
+    { label: 'UPN 65', A: 9.03, v: { u_H: 65, u_B: 42, u_e: 5.5, u_tf: 7.5 } },
+    { label: 'UPN 80', A: 11.0, v: { u_H: 80, u_B: 45, u_e: 6, u_tf: 8 } },
+    { label: 'UPN 100', A: 13.5, v: { u_H: 100, u_B: 50, u_e: 6, u_tf: 8.5 } },
+    { label: 'UPN 120', A: 17.0, v: { u_H: 120, u_B: 55, u_e: 7, u_tf: 9 } },
+    { label: 'UPN 140', A: 20.4, v: { u_H: 140, u_B: 60, u_e: 7, u_tf: 10 } },
+    { label: 'UPN 160', A: 24.0, v: { u_H: 160, u_B: 65, u_e: 7.5, u_tf: 10.5 } },
+    { label: 'UPN 180', A: 28.0, v: { u_H: 180, u_B: 70, u_e: 8, u_tf: 11 } },
+    { label: 'UPN 200', A: 32.2, v: { u_H: 200, u_B: 75, u_e: 8.5, u_tf: 11.5 } },
   ],
   ipe: [
-    { label: 'IPE 80',  v: { ipe_H: 80,  ipe_b: 46,  ipe_tw: 3.8, ipe_tf: 5.2 } },
-    { label: 'IPE 100', v: { ipe_H: 100, ipe_b: 55,  ipe_tw: 4.1, ipe_tf: 5.7 } },
-    { label: 'IPE 120', v: { ipe_H: 120, ipe_b: 64,  ipe_tw: 4.4, ipe_tf: 6.3 } },
-    { label: 'IPE 140', v: { ipe_H: 140, ipe_b: 73,  ipe_tw: 4.7, ipe_tf: 6.9 } },
-    { label: 'IPE 160', v: { ipe_H: 160, ipe_b: 82,  ipe_tw: 5.0, ipe_tf: 7.4 } },
-    { label: 'IPE 180', v: { ipe_H: 180, ipe_b: 91,  ipe_tw: 5.3, ipe_tf: 8.0 } },
-    { label: 'IPE 200', v: { ipe_H: 200, ipe_b: 100, ipe_tw: 5.6, ipe_tf: 8.5 } },
-    { label: 'IPE 220', v: { ipe_H: 220, ipe_b: 110, ipe_tw: 5.9, ipe_tf: 9.2 } },
-    { label: 'IPE 240', v: { ipe_H: 240, ipe_b: 120, ipe_tw: 6.2, ipe_tf: 9.8 } },
-    { label: 'IPE 270', v: { ipe_H: 270, ipe_b: 135, ipe_tw: 6.6, ipe_tf: 10.2 } },
-    { label: 'IPE 300', v: { ipe_H: 300, ipe_b: 150, ipe_tw: 7.1, ipe_tf: 10.7 } },
-    { label: 'HEA 100', v: { ipe_H: 96,  ipe_b: 100, ipe_tw: 5.0, ipe_tf: 8.0 } },
-    { label: 'HEA 120', v: { ipe_H: 114, ipe_b: 120, ipe_tw: 5.0, ipe_tf: 8.0 } },
-    { label: 'HEA 140', v: { ipe_H: 133, ipe_b: 140, ipe_tw: 5.5, ipe_tf: 8.5 } },
-    { label: 'HEA 160', v: { ipe_H: 152, ipe_b: 160, ipe_tw: 6.0, ipe_tf: 9.0 } },
-    { label: 'HEA 200', v: { ipe_H: 190, ipe_b: 200, ipe_tw: 6.5, ipe_tf: 10.0 } },
+    { label: 'IPE 80', A: 7.64, v: { ipe_H: 80,  ipe_b: 46,  ipe_tw: 3.8, ipe_tf: 5.2 } },
+    { label: 'IPE 100', A: 10.3, v: { ipe_H: 100, ipe_b: 55,  ipe_tw: 4.1, ipe_tf: 5.7 } },
+    { label: 'IPE 120', A: 13.2, v: { ipe_H: 120, ipe_b: 64,  ipe_tw: 4.4, ipe_tf: 6.3 } },
+    { label: 'IPE 140', A: 16.4, v: { ipe_H: 140, ipe_b: 73,  ipe_tw: 4.7, ipe_tf: 6.9 } },
+    { label: 'IPE 160', A: 20.1, v: { ipe_H: 160, ipe_b: 82,  ipe_tw: 5.0, ipe_tf: 7.4 } },
+    { label: 'IPE 180', A: 23.9, v: { ipe_H: 180, ipe_b: 91,  ipe_tw: 5.3, ipe_tf: 8.0 } },
+    { label: 'IPE 200', A: 28.5, v: { ipe_H: 200, ipe_b: 100, ipe_tw: 5.6, ipe_tf: 8.5 } },
+    { label: 'IPE 220', A: 33.4, v: { ipe_H: 220, ipe_b: 110, ipe_tw: 5.9, ipe_tf: 9.2 } },
+    { label: 'IPE 240', A: 39.1, v: { ipe_H: 240, ipe_b: 120, ipe_tw: 6.2, ipe_tf: 9.8 } },
+    { label: 'IPE 270', A: 45.9, v: { ipe_H: 270, ipe_b: 135, ipe_tw: 6.6, ipe_tf: 10.2 } },
+    { label: 'IPE 300', A: 53.8, v: { ipe_H: 300, ipe_b: 150, ipe_tw: 7.1, ipe_tf: 10.7 } },
+    { label: 'HEA 100', A: 21.2, v: { ipe_H: 96,  ipe_b: 100, ipe_tw: 5.0, ipe_tf: 8.0 } },
+    { label: 'HEA 120', A: 25.3, v: { ipe_H: 114, ipe_b: 120, ipe_tw: 5.0, ipe_tf: 8.0 } },
+    { label: 'HEA 140', A: 31.4, v: { ipe_H: 133, ipe_b: 140, ipe_tw: 5.5, ipe_tf: 8.5 } },
+    { label: 'HEA 160', A: 38.8, v: { ipe_H: 152, ipe_b: 160, ipe_tw: 6.0, ipe_tf: 9.0 } },
+    { label: 'HEA 200', A: 53.8, v: { ipe_H: 190, ipe_b: 200, ipe_tw: 6.5, ipe_tf: 10.0 } },
   ],
 };
 
@@ -503,6 +506,14 @@ function watchManualEdits() {
   });
 }
 
+// Section catalogue si une taille de la liste est sélectionnée (et non modifiée)
+function catalogue(profil) {
+  const sel = document.getElementById('std_' + profil); if (!sel || sel.value === '') return null;
+  const it = STANDARD_SIZES[profil][+sel.value]; return it && it.A ? it : null;
+}
+// Aire d'un rectangle plein B×H à angles de rayon r
+function roundedArea(B, H, r) { r = Math.max(0, Math.min(r, B / 2, H / 2)); return B * H - (4 - Math.PI) * r * r; }
+
 // ── Aire de section (mm²) ───────────────────────────────────────────────────
 function calcAire() {
   switch (currentProfil) {
@@ -511,7 +522,9 @@ function calcAire() {
       const b = B - 2*e, h = H - 2*e;
       if (e <= 0 || b <= 0 || h <= 0) return { A: null, err: 'Épaisseur trop grande.' };
       const A = B*H - b*h;
-      return { A, label: 'Tube ' + B + '×' + H + '×' + e, formule: 'A = B·H − (B−2e)·(H−2e)' };
+      const ro = e * (e <= 6 ? 2 : e <= 10 ? 2.5 : 3), ri = ro - e;
+      const Ar = roundedArea(B, H, ro) - roundedArea(b, h, ri);
+      return { A, label: 'Tube ' + B + '×' + H + '×' + e + ' (angles vifs)', formule: 'A = B·H − (B−2e)·(H−2e)', ecart: (1 - Ar / A) * 100, ro };
     }
     case 'tube_rond': {
       const D = +g('tr_D'), e = +g('tr_e');
@@ -532,22 +545,26 @@ function calcAire() {
     }
     case 'corniere': {
       const B = +g('co_B'), H = +g('co_H'), e = +g('co_e');
-      if (e <= 0 || e >= B || e >= H) return { A: null, err: 'Épaisseur incohérente avec les ailes.' };
+      if (!(B > 0 && H > 0 && e > 0)) return { A: null, err: 'Renseignez toutes les dimensions (valeurs > 0).' };
+      if (e >= B || e >= H) return { A: null, err: 'Épaisseur incohérente avec les ailes.' };
       const A = e*(B + H - e);
       return { A, label: 'Cornière ' + B + '×' + H + '×' + e, formule: 'A = e·(B + H − e)' };
     }
     case 'upn': {
-      const H = +g('u_H'), B = +g('u_B'), e = +g('u_e');
-      if (e <= 0 || H - 2*e <= 0) return { A: null, err: 'Épaisseur trop grande pour la hauteur.' };
-      const A = 2*B*e + (H - 2*e)*e;
-      return { A, label: 'U ' + H + '×' + B + '×' + e, formule: 'A = 2·B·e + (H−2e)·e' };
+      const H = +g('u_H'), B = +g('u_B'), tw = +g('u_e'), tf = +g('u_tf');
+      if (!(H > 0 && B > 0 && tw > 0 && tf > 0)) return { A: null, err: 'Renseignez toutes les dimensions (valeurs > 0).' };
+      if (H - 2*tf <= 0 || tw >= B) return { A: null, err: 'Épaisseurs incohérentes avec la hauteur ou la largeur d\'aile.' };
+      const cat = catalogue('upn'); if (cat) return { A: cat.A * 100, label: cat.label + ' (section catalogue)', formule: 'A catalogue = ' + cat.A + ' cm²' };
+      const A = 2*B*tf + (H - 2*tf)*tw;
+      return { A, label: 'U ' + H + '×' + B + ' (tw ' + tw + ', tf ' + tf + ')', formule: 'A = 2·B·tf + (H−2tf)·tw' };
     }
     case 'ipe': {
       const H = +g('ipe_H'), b = +g('ipe_b'), tw = +g('ipe_tw'), tf = +g('ipe_tf');
       const hw = H - 2*tf;
       if (hw <= 0) return { A: null, err: 'Hauteur d\'âme invalide.' };
+      const cat = catalogue('ipe'); if (cat) return { A: cat.A * 100, label: cat.label + ' (section catalogue)', formule: 'A catalogue = ' + cat.A + ' cm²' };
       const A = 2*b*tf + hw*tw;
-      return { A, label: 'I H' + H, formule: 'A = 2·b·tf + (H−2tf)·tw' };
+      return { A, label: 'I H' + H + ' (cotes saisies, congés ignorés)', formule: 'A = 2·b·tf + (H−2tf)·tw' };
     }
   }
 }
@@ -571,7 +588,8 @@ function calculate() {
 
   const res = calcAire();
   if (!res || !res.A || res.A <= 0) {
-    alertZone.innerHTML = '<div class="alert alert-danger">⚠ ' + (res ? res.err : 'Erreur de section') + '</div>';
+    alertZone.innerHTML = '<div class="alert alert-danger">⚠ ' + ((res && res.err) || 'Renseignez toutes les dimensions du profil (valeurs > 0).') + '</div>';
+    document.getElementById('results').classList.remove('visible');
     return;
   }
   const { A, label, formule } = res;
@@ -601,6 +619,7 @@ function calculate() {
     '<div class="stat-card"><div class="sv">' + massLin.toFixed(3) + ' kg/m</div><div class="sl">Masse linéique</div></div>';
 
   alertZone.innerHTML = '<div class="alert alert-ok">✓ ' + label + ' en ' + matName.split(' — ')[0] + ', L = ' + L.toLocaleString('fr-FR') + ' mm → ' + fmtKg(massTotal) + '.</div>';
+  if (res.ecart > 0.05) alertZone.innerHTML += '<div class="alert-info">Section calculée en angles vifs. Un tube formé à froid a des angles arrondis (rayon extérieur usuel ≈ ' + res.ro + ' mm) : sa masse réelle est environ <strong>' + res.ecart.toFixed(1).replace('.', ',') + ' % plus faible</strong> que la valeur affichée.</div>';
 
   document.getElementById('section-label').textContent = fmt(A, 2) + ' mm²  (' + (A/100).toFixed(3) + ' cm²)';
   document.getElementById('linear-label').textContent = massLin.toFixed(3) + ' kg/m';
@@ -707,7 +726,8 @@ calculate();
 <script>
 // Auto-resize: informe la page parente (WordPress) de la hauteur reelle du contenu
 function sendHeight() {
-  window.parent.postMessage({ npCalcHeight: document.body.scrollHeight }, '*');
+  let o = '*'; try { o = new URL(document.referrer).origin; } catch (e) {}
+  window.parent.postMessage({ npCalcHeight: document.body.scrollHeight }, o);
 }
 if (window.ResizeObserver) {
   new ResizeObserver(sendHeight).observe(document.body);
