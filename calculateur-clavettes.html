@@ -88,18 +88,36 @@ footer{text-align:center;margin-top:3rem;font-size:0.72rem;color:var(--text3);li
       <div class="hint">Plage ISO 773 : 6 &lt; d ≤ 330 mm</div>
     </div>
   </div>
-  <div class="grid2" style="margin-top:1rem">
+  <div class="grid3" style="margin-top:1rem">
     <div>
-      <label>Contrainte limite du matériau le plus faible <span class="lu">MPa</span></label>
-      <input type="number" id="np-sigma" value="80" min="10" max="500" step="1">
-      <div class="hint">Matériau le plus faible entre arbre, clavette et moyeu.<br>σ_adm = valeur ÷ coef. · τ_adm = σ_adm ÷ 2 (Tresca)</div>
+      <label>Type de montage</label>
+      <select id="np-montage"><option value="fixe">Fixe (cas courant)</option><option value="glissant">Glissant sous charge</option></select>
     </div>
     <div>
-      <label>Coefficient de sécurité</label>
-      <input type="number" id="np-coef" value="1.5" min="1" max="5" step="0.1">
+      <label>Conditions de fonctionnement</label>
+      <select id="np-cond"><option value="0">Mauvaises (chocs, à-coups)</option><option value="1" selected>Moyennes</option><option value="2">Excellentes</option></select>
+    </div>
+    <div>
+      <label>Pression admissible p<sub>adm</sub> <span class="lu">MPa</span></label>
+      <input type="number" id="np-padm" value="60" min="1" max="300" step="1">
     </div>
   </div>
-  <div class="grid2" style="margin-top:1rem">
+  <table class="dtable" style="margin-top:0.75rem;font-size:0.75rem">
+    <thead><tr><th>Pression admissible sur les flancs (MPa)</th><th>Mauvaises</th><th>Moyennes</th><th>Excellentes</th></tr></thead>
+    <tbody><tr><td class="lbl">Glissant sous charge</td><td>3 à 10</td><td>5 à 15</td><td>10 à 20</td></tr>
+    <tr><td class="lbl">Fixe</td><td>40 à 70</td><td>60 à 100</td><td>80 à 150</td></tr></tbody>
+  </table>
+  <div class="hint">Source : « Le point sur les pressions de contact entre les solides », revue Technologie n° 117 (2002), Eduscol. L'outil propose la borne basse de la plage ; vous pouvez la modifier. Ces valeurs supposent des pièces en acier : réduisez-les si l'arbre ou le moyeu est moins résistant que la clavette (fonte, alliage léger).</div>
+  <div class="grid3" style="margin-top:1rem">
+    <div>
+      <label>Limite élastique de la clavette Re <span class="lu">MPa</span></label>
+      <input type="number" id="np-sigma" value="600" min="10" max="2000" step="1">
+      <div class="hint">Vérification au cisaillement : τ_adm = 0,5 × Re ÷ s</div>
+    </div>
+    <div>
+      <label>Coefficient de sécurité s (cisaillement)</label>
+      <input type="number" id="np-coef" value="2" min="1" max="5" step="0.1">
+    </div>
     <div>
       <label>Forme de la clavette</label>
       <select id="np-forme"><option value="A">Forme A — bouts ronds (longueur portante = L − b)</option><option value="B">Forme B — bouts droits (longueur portante = L)</option></select>
@@ -297,8 +315,9 @@ footer{text-align:center;margin-top:3rem;font-size:0.72rem;color:var(--text3);li
     var Ft = (torque * 1000) / (d / 2);
 
     /* Contraintes admissibles */
-    var sigmaAdm = sigma / coef;
-    var tauAdm   = sigmaAdm / 2;     /* Tresca */
+    var sigmaAdm = parseFloat(document.getElementById('np-padm').value);   /* pression admissible sur les flancs */
+    var tauAdm   = 0.5 * sigma / coef;      /* Re_g = 0,5 Re (Tresca) */
+    if (!(sigmaAdm > 0)) { alerts.innerHTML = '<div class="alert ae">Renseignez une pression admissible supérieure à 0.</div>'; results.classList.add('visible'); return; }
 
     /* Longueurs minimales */
     var LminS = Ft / (b * tauAdm);          /* cisaillement : tau = Ft / (b.L) */
@@ -364,7 +383,7 @@ footer{text-align:center;margin-top:3rem;font-size:0.72rem;color:var(--text3);li
       recoHtml += '<li style="color:var(--red)"><strong>Contraintes admissibles dépassées.</strong> Pistes :';
       recoHtml += '<ul style="padding-left:1.2rem;margin-top:0.25rem">';
       recoHtml += '<li>Augmenter le diamètre d\'arbre (section de clavette plus grande).</li>';
-      recoHtml += '<li>Utiliser un matériau plus résistant (contrainte limite plus élevée).</li>';
+      recoHtml += '<li>Améliorer les conditions de montage (montage serré, moyeu bloqué axialement) pour justifier une pression admissible plus élevée.</li>';
       recoHtml += '<li>Réduire le couple transmis ou ajouter une 2e clavette à 180°.</li>';
       recoHtml += '<li>Envisager un assemblage par cannelures pour les couples importants.</li>';
       recoHtml += '</ul></li>';
@@ -373,6 +392,7 @@ footer{text-align:center;margin-top:3rem;font-size:0.72rem;color:var(--text3);li
     }
     reco.innerHTML = recoHtml;
 
+    alerts.innerHTML += '<div class="alert aw">Seule la clavette est vérifiée ici. La rainure affaiblit l\'arbre et crée une concentration de contraintes : vérifiez aussi l\'arbre en torsion (et en flexion le cas échéant), avec le coefficient de concentration de contraintes de la rainure, notamment en fatigue.</div>';
     /* ---- Alerte info ---- */
     alerts.innerHTML += '<div class="alert ai">Force tangentielle : <strong>' + f0(Ft) + ' N</strong> &nbsp;|&nbsp; Couple : ' + torque + ' N&middot;m &nbsp;|&nbsp; Arbre : &Oslash;' + d + ' mm &nbsp;|&nbsp; Clavette : ' + b + '×' + h + ' mm</div>';
 
@@ -382,7 +402,11 @@ footer{text-align:center;margin-top:3rem;font-size:0.72rem;color:var(--text3);li
   }
 
   /* ---- INIT ---- */
+  var PADM = { glissant: [3, 5, 10], fixe: [40, 60, 80] };
+  function majPadm() { document.getElementById('np-padm').value = PADM[document.getElementById('np-montage').value][+document.getElementById('np-cond').value]; }
   document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('np-montage').addEventListener('change', majPadm);
+    document.getElementById('np-cond').addEventListener('change', majPadm);
     document.getElementById('np-btn').addEventListener('click', npCalculate);
   });
 
