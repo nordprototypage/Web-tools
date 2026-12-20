@@ -626,5 +626,22 @@ if (window.ResizeObserver) {
 window.addEventListener('load', sendHeight);
 sendHeight();
 </script>
+<script>
+// Affichage des nombres : virgule décimale (usage français, conforme à ISO 80000-1).
+// Ne modifie que le texte affiché : ni les champs de saisie, ni les attributs (coordonnées SVG, valeurs).
+(function () {
+  const RE = /(\d)\.(\d)/g;
+  function fix(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n =>
+      n.parentElement && n.parentElement.closest('script,style,textarea') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    let n; while ((n = w.nextNode())) { if (RE.test(n.nodeValue)) { RE.lastIndex = 0; n.nodeValue = n.nodeValue.replace(RE, '$1,$2'); } RE.lastIndex = 0; }
+  }
+  fix(document.body);
+  new MutationObserver(ms => ms.forEach(m => {
+    if (m.type === 'characterData') fix(m.target.parentNode || document.body);
+    else m.addedNodes.forEach(x => fix(x.nodeType === 3 ? x.parentNode : x));
+  })).observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
+</script>
 </body>
 </html>
