@@ -109,6 +109,7 @@
     .seg:hover { opacity: 0.8; }
     .seg-waste { background: repeating-linear-gradient(45deg, var(--border), var(--border) 2px, var(--bg) 2px, var(--bg) 8px); }
     .seg-kerf { background: #e0dcd6; }
+    .seg-trim { background: repeating-linear-gradient(-45deg, #b86a10, #b86a10 2px, #fdf0e0 2px, #fdf0e0 6px); }
     .bar-info { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.7rem; color: var(--text3); width: 72px; flex-shrink: 0; text-align: right; }
 
     .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
@@ -164,6 +165,14 @@
           <input type="number" id="kerfWidth" value="2" min="0" step="0.1">
           <span class="suffix-label">mm / coupe</span>
         </div>
+      </div>
+      <div class="field">
+        <label>Recoupe d'équerrage en début de barre</label>
+        <div class="input-suffix">
+          <input type="number" id="trimLen" value="5" min="0" step="0.5">
+          <span class="suffix-label">mm / barre</span>
+        </div>
+        <div style="font-size:0.72rem;color:var(--text3);margin-top:4px;">Longueur retirée pour remettre l'extrémité d'équerre, suivie d'un trait de scie. 0 si les barres sont déjà coupées d'équerre.</div>
       </div>
     </div>
 
@@ -429,6 +438,10 @@ function calculate() {
   const kerf   = Math.max(0, parseFloat(document.getElementById('kerfWidth').value) || 0);
 
   if (!refLen || refLen <= 0) { alert('Longueur de référence invalide'); return; }
+  const trim = Math.max(0, parseFloat(document.getElementById('trimLen').value) || 0);
+  const trimTot = trim > 0 ? trim + kerf : 0;          // recoupe + son trait de scie
+  const effLen = refLen - trimTot;                     // longueur réellement utilisable
+  if (effLen <= 0) { alert('La recoupe et le trait de scie dépassent la longueur de la barre'); return; }
   if (pieces.length === 0)   { alert('Ajoutez au moins une pièce');      return; }
 
   const groups = groupByProfile();
@@ -442,17 +455,17 @@ function calculate() {
   let grandBars = 0, grandMat = 0, grandWaste = 0, grandCuts = 0;
 
   Object.entries(groups).forEach(([prof, items]) => {
-    const tooLong = items.filter(p => p.len > refLen);
-    if (tooLong.length) allAlerts.push(esc(prof) + ' : ' + tooLong.length + ' pièce(s) ignorée(s) > ' + refLen + ' mm');
-    const valid = items.filter(p => p.len <= refLen);
+    const tooLong = items.filter(p => p.len > effLen);
+    if (tooLong.length) allAlerts.push(esc(prof) + ' : ' + tooLong.length + ' pièce(s) ignorée(s) > ' + fmtMm(effLen) + ' mm (longueur utile après recoupe)');
+    const valid = items.filter(p => p.len <= effLen);
     if (!valid.length) return;
 
     const cuts = valid.map(p => p.len);
-    const bars  = optimizeFFD(cuts, refLen, kerf);
+    const bars  = optimizeFFD(cuts, effLen, kerf);
 
     const totalCuts  = cuts.reduce((s, c) => s + c, 0);
     const totalMat   = bars.length * refLen;
-    const totalWaste = bars.reduce((s, bar) => s + barWaste(bar, refLen, kerf), 0);
+    const totalWaste = bars.reduce((s, bar) => s + barWaste(bar, effLen, kerf), 0);
     grandCuts += totalCuts;
     const efficiency = ((totalCuts / totalMat) * 100).toFixed(1);
 
@@ -494,11 +507,13 @@ function calculate() {
     const legendDiv = section.querySelector('#lg_' + safeId);
 
     bars.forEach((bar, bi) => {
-      const waste = barWaste(bar, refLen, kerf), finalKerf = refLen - barUsed(bar, kerf) > 0 ? Math.min(kerf, refLen - barUsed(bar, kerf)) : 0;
+      const waste = barWaste(bar, effLen, kerf), finalKerf = effLen - barUsed(bar, kerf) > 0 ? Math.min(kerf, effLen - barUsed(bar, kerf)) : 0;
 
       const row    = document.createElement('div'); row.className = 'bar-row';
       const num    = document.createElement('div'); num.className = 'bar-num'; num.textContent = '#' + (bi + 1);
       const visual = document.createElement('div'); visual.className = 'bar-visual';
+      if (trimTot > 0) { const ts = document.createElement('div'); ts.className = 'seg seg-trim'; ts.style.width = (trimTot / refLen * 100).toFixed(3) + '%';
+        ts.addEventListener('mouseenter', e => showTip(e, 'Recoupe d\'équerrage : ' + fmtMm(trim) + ' mm + trait de scie')); ts.addEventListener('mousemove', moveTip); ts.addEventListener('mouseleave', hideTip); visual.appendChild(ts); }
 
       bar.forEach((cut, ci) => {
         const seg = document.createElement('div');
@@ -551,6 +566,7 @@ function calculate() {
       return '<div class="legend-item"><div class="ldot" style="background:' + colorMap[l] + '"></div>' + l + ' mm ×' + cnt + '</div>';
     }).join('');
     if (kerf > 0) lgHtml += '<div class="legend-item"><div class="ldot" style="background:#e0dcd6;border:1px solid #ccc"></div>Trait de scie</div>';
+    if (trimTot > 0) lgHtml += '<div class="legend-item"><div class="ldot seg-trim"></div>Recoupe d\'équerrage</div>';
     lgHtml += '<div class="legend-item"><div class="ldot" style="background:repeating-linear-gradient(45deg,#ccc,#ccc 2px,#f5f3ef 2px,#f5f3ef 8px)"></div>Chute</div>';
     legendDiv.innerHTML = lgHtml;
   });
