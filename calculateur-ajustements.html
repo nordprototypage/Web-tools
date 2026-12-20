@@ -213,7 +213,7 @@
           <option value="f7">f7</option><option value="g5">g5</option><option value="g6">g6</option>
           <option value="h5">h5</option><option value="h6">h6</option><option value="h7">h7</option>
           <option value="h8">h8</option><option value="h9">h9</option><option value="h11">h11</option>
-          <option value="js5">js5</option><option value="js6">js6</option>
+          <option value="j5">j5</option><option value="j6">j6</option><option value="js5">js5</option><option value="js6">js6</option>
           <option value="k5">k5</option><option value="k6">k6</option>
           <option value="m5">m5</option><option value="m6">m6</option>
           <option value="n5">n5</option><option value="n6">n6</option>
@@ -263,40 +263,48 @@
       </label>
       <div>
         <div class="toggle-label">L'un des éléments est un roulement</div>
-        <div class="toggle-sub">Affiche les préconisations de montage SKF/ISO 492</div>
+        <div class="toggle-sub">Affiche la recommandation de tolérance de portée selon SKF</div>
       </div>
     </div>
 
     <div id="roulement-fields">
       <div class="grid3">
         <div>
-          <label>Élément roulement</label>
+          <label>Bague concernée</label>
           <select id="roul-element">
-            <option value="bague_int">Bague intérieure (sur arbre)</option>
-            <option value="bague_ext">Bague extérieure (dans alésage)</option>
-            <option value="les_deux">Les deux bagues</option>
+            <option value="bague_int">Bague intérieure (portée d'arbre)</option>
+            <option value="bague_ext">Bague extérieure (logement)</option>
           </select>
         </div>
         <div>
-          <label>Type de charge</label>
+          <label>Type de roulement</label>
+          <select id="roul-type">
+            <option value="billes">À billes</option>
+            <option value="rouleaux">À rouleaux (cylindriques, coniques, rotule)</option>
+          </select>
+        </div>
+        <div>
+          <label>Charge par rapport à cette bague</label>
           <select id="roul-charge">
-            <option value="tournante">Charge tournante (bague tourne)</option>
-            <option value="fixe">Charge fixe (bague fixe)</option>
-            <option value="indeterminee">Indéterminée / alternée</option>
+            <option value="tournante">Tournante (la bague tourne par rapport à la charge)</option>
+            <option value="fixe">Fixe (la charge reste au même endroit de la bague)</option>
+            <option value="indeterminee">Direction indéterminée</option>
           </select>
         </div>
         <div>
-          <label>Classe du roulement</label>
-          <select id="roul-classe">
-            <option value="normal">Normal (P0)</option>
-            <option value="P6">Précision P6</option>
-            <option value="P5">Précision P5</option>
-            <option value="P4">Précision P4</option>
+          <label>Intensité de la charge (P / C)</label>
+          <select id="roul-niveau">
+            <option value="legere">Légère : P ≤ 0,05 C</option>
+            <option value="normale" selected>Normale à lourde : 0,05 C &lt; P ≤ 0,1 C</option>
+            <option value="lourde">Très lourde / pointes : P &gt; 0,1 C</option>
           </select>
+        </div>
+        <div>
+          <label class="check-lbl" style="display:flex;gap:8px;align-items:center;margin-top:24px;"><input type="checkbox" id="roul-depl"> Déplacement axial de la bague souhaité (roulement libre)</label>
         </div>
       </div>
       <div style="margin-top:8px;font-size:0.75rem;color:var(--text3);">
-        Recommandation : bague qui tourne sous charge → montage serré · bague fixe → montage glissant à léger serré
+        P = charge dynamique équivalente, C = charge dynamique de base du roulement (catalogue). Recommandations SKF pour roulements de tolérance Normale, arbre plein en acier, logement monobloc en fonte ou acier.
       </div>
     </div>
   </div>
@@ -404,6 +412,7 @@ const EF = {
   f: [-6,-10,-13,-16,-16,-20,-20,-25,-25,-30,-30,-36,-36,-43,-43,-43,-50,-50,-50,-56,-56,-62,-62,-68,-68],
   g: [-2,-4,-5,-6,-6,-7,-7,-9,-9,-10,-10,-12,-12,-14,-14,-14,-15,-15,-15,-17,-17,-18,-18,-20,-20],
   h: Array(25).fill(0),
+  j: [-2,-2,-2,-3,-3,-4,-4,-5,-5,-7,-7,-9,-9,-11,-11,-11,-13,-13,-13,-16,-16,-18,-18,-20,-20],   // ei des qualités 5 et 6 uniquement
   k: [0,1,1,1,1,2,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,4,4,5,5],          // qualités 4 à 7 ; 0 au-delà
   m: [2,4,6,7,7,8,8,9,9,11,11,13,13,15,15,15,17,17,17,20,20,21,21,23,23],
   n: [4,8,10,12,12,15,15,17,17,20,20,23,23,27,27,27,31,31,31,34,34,37,37,40,40],
@@ -423,6 +432,7 @@ function arbreeEcarts(code, d, ri) {
   let v = EF[L][ri];
   if (v === null) return { err: 'L\'écart t n\'est pas défini jusqu\'à 24 mm (ISO 286) : utiliser u.' };
   if (L === 'k' && (q < 4 || q > 7)) v = 0;
+  if (L === 'j' && (q < 5 || q > 6)) return null;
   if ('cdefgh'.includes(L)) return { es: v, ei: v - it };
   return { ei: v, es: v + it };
 }
@@ -454,7 +464,7 @@ function setPreset(btn) {
 
 function onToggleRoulement() {
   const on = document.getElementById('toggle-roul').checked;
-  document.getElementById('roulement-fields').style.display = on ? '' : 'none';
+  document.getElementById('roulement-fields').style.display = on ? 'block' : 'none';
 }
 
 // ── Calcul principal ──────────────────────────────────────────────────────────
@@ -559,10 +569,9 @@ function calculate() {
     '</tbody>';
 
   if (roul) {
-    const elem    = document.getElementById('roul-element').value;
-    const charge  = document.getElementById('roul-charge').value;
-    const classe  = document.getElementById('roul-classe').value;
-    document.getElementById('roul-result').innerHTML = buildRoulResult(d, ri, elem, charge, classe, tolA, tolB);
+    const elem   = document.getElementById('roul-element').value;
+    document.getElementById('roul-result').innerHTML = buildRoulResult(d, elem, document.getElementById('roul-type').value,
+      document.getElementById('roul-charge').value, document.getElementById('roul-niveau').value, document.getElementById('roul-depl').checked, tolA, tolB);
   } else {
     document.getElementById('roul-result').innerHTML = '';
   }
@@ -589,66 +598,56 @@ function resultStr(Jmin, Jmax, type) {
 }
 
 // ── Roulement ────────────────────────────────────────────────────────────────
-function buildRoulResult(d, ri, elem, charge, classe, tolA, tolB) {
-  const recs = {
-    bague_int: {
-      tournante:    roulRec_intTournante(d, classe),
-      fixe:         { tol: 'g6 à h6', desc: 'Jeu léger — montage/démontage facile', classe: 'jeu' },
-      indeterminee: { tol: 'js6 à k6', desc: 'Transition — préconisé si charges alternées', classe: 'trans' },
-    },
-    bague_ext: {
-      tournante:    { tol: 'K7 à M7', desc: 'Serré — bague extérieure tournante', classe: 'serre' },
-      fixe:         roulRec_extFixe(d, classe),
-      indeterminee: { tol: 'JS7', desc: 'Transition — axial libre possible', classe: 'trans' },
-    }
-  };
-
+// Recommandations SKF — catalogue « Rolling bearings » (2018), tolérances des portées pour conditions standard :
+// arbres pleins en acier (roulements radiaux à billes / à rouleaux) et logements monoblocs en fonte ou acier.
+// Chaque ligne : [diamètre maxi inclus (mm), classe]
+const SKF_ARBRE = {
+  billes:   { legere: [[17,'js5'],[100,'j6'],[140,'k6']],
+              normale: [[10,'js5'],[17,'j5'],[100,'k5'],[140,'m5'],[200,'m6'],[500,'n6']] },
+  rouleaux: { legere: [[25,'j6'],[60,'k6'],[140,'m6']],
+              normale: [[30,'k6'],[50,'m5'],[65,'n5'],[100,'n6'],[280,'p6'],[500,'r6']],
+              lourde: [[50,null],[65,'n5'],[85,'n6'],[140,'p6'],[300,'r6'],[500,'r6 décalé de +IT6']] }
+};
+function recArbre(d, type, charge, niveau, depl) {
+  if (charge === 'fixe') return depl ? { tol: 'g6', desc: 'Charge fixe sur la bague intérieure, déplacement axial facile souhaité (selon la taille, un g6 décalé peut être nécessaire)' }
+                                     : { tol: 'h6', desc: 'Charge fixe sur la bague intérieure, déplacement axial non nécessaire' };
+  const t = (SKF_ARBRE[type] || {})[niveau];
+  if (!t) return { tol: null, desc: 'Pas de recommandation SKF standard pour des roulements à billes sous charge P > 0,1 C : consulter le fabricant.' };
+  for (const [dmax, cl] of t) if (d <= dmax) return cl ? { tol: cl, desc: 'Charge tournante ou de direction indéterminée sur la bague intérieure' }
+                                                       : { tol: null, desc: 'Pas de recommandation SKF standard pour ce diamètre et ce niveau de charge : consulter le fabricant.' };
+  return { tol: null, desc: 'Diamètre hors du tableau SKF pour ce cas : consulter le fabricant.' };
+}
+function recLogement(D, charge, niveau, depl) {
+  if (charge === 'tournante') {
+    if (niveau === 'lourde') return { tol: 'P7', desc: 'Charge tournante sur la bague extérieure, charges lourdes ou pointes (P > 0,1 C), logement mince : bague non déplaçable' };
+    if (niveau === 'normale') return { tol: 'N7', desc: 'Charge tournante sur la bague extérieure, charge normale à lourde : bague non déplaçable' };
+    return { tol: 'M7', desc: 'Charge tournante sur la bague extérieure, charge légère et variable : bague non déplaçable' };
+  }
+  if (charge === 'indeterminee') {
+    if (niveau === 'lourde') return { tol: 'M7', desc: 'Direction de charge indéterminée, fortes pointes de charge : bague non déplaçable' };
+    if (niveau === 'normale' && !depl) return { tol: 'K7', desc: 'Direction de charge indéterminée, charge normale à lourde, déplacement axial non nécessaire : bague généralement non déplaçable' };
+    return { tol: 'J7', desc: 'Direction de charge indéterminée, charge légère à normale (P ≤ 0,1 C), déplacement axial souhaité : bague généralement déplaçable' };
+  }
+  if (D > 250) return { tol: 'G7', desc: 'Charge fixe sur la bague extérieure, D > 250 mm : G7 au lieu de H7 (F7 au-delà de 500 mm). Bague déplaçable' };
+  return { tol: 'H7', desc: 'Charge fixe sur la bague extérieure : bague déplaçable. H8 possible pour charge légère à normale et conditions simples ; G7 si l\'écart de température bague / logement dépasse 10 °C' };
+}
+function buildRoulResult(d, elem, type, charge, niveau, depl, tolA, tolB) {
+  const rec = elem === 'bague_int' ? recArbre(d, type, charge, niveau, depl) : recLogement(d, charge, niveau, depl);
+  const current = elem === 'bague_int' ? tolB : tolA;
+  const cls = rec.tol ? rec.tol.split(' ')[0] : null;
+  const match = cls && cls.toLowerCase() === current.toLowerCase();
   let html = '<div class="roul-section"><div class="roul-title">';
   html += '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="9" r="7"/><circle cx="9" cy="9" r="3"/></svg>';
-  html += 'Recommandations roulement</div>';
-
-  const getRecItem = (e, c) => (recs[e] && recs[e][c]) ? recs[e][c] : { tol: 'h6', desc: 'Non défini', classe: 'info' };
-
-  if (elem === 'les_deux') {
-    const ri2 = getRecItem('bague_int', charge);
-    const re2 = getRecItem('bague_ext', charge);
-    html += '<div class="grid2">';
-    html += roulCard('Bague intérieure (arbre)', ri2, tolB);
-    html += roulCard('Bague extérieure (alésage)', re2, tolA);
-    html += '</div>';
-  } else {
-    const rec = getRecItem(elem, charge);
-    html += roulCard(elem === 'bague_int' ? 'Bague intérieure (arbre)' : 'Bague extérieure (alésage)', rec, elem === 'bague_int' ? tolB : tolA);
-  }
-
-  html += '<div style="margin-top:10px;font-size:0.75rem;color:var(--blue2);">';
-  html += 'Norme ISO 492 / SKF — ces valeurs sont indicatives. Vérifier le catalogue fabricant selon charge, vitesse et température.';
-  html += '</div></div>';
-  return html;
-}
-
-function roulCard(label, rec, current) {
-  const match = current.toLowerCase().includes(rec.tol.toLowerCase().split(' ')[0].toLowerCase());
-  return '<div style="background:var(--surface);border:1px solid #90c8d8;border-radius:10px;padding:1rem;margin-bottom:0px;">' +
-    '<div style="font-size:0.75rem;font-weight:600;color:var(--blue2);margin-bottom:6px;">' + label + '</div>' +
-    '<div style="font-family:ui-monospace,monospace;font-size:1rem;font-weight:600;color:var(--text);">' + rec.tol + '</div>' +
+  html += 'Recommandation de montage du roulement (SKF)</div>';
+  html += '<div style="background:var(--surface);border:1px solid #90c8d8;border-radius:10px;padding:1rem;">' +
+    '<div style="font-size:0.75rem;font-weight:600;color:var(--blue2);margin-bottom:6px;">' + (elem === 'bague_int' ? 'Portée d\'arbre (bague intérieure)' : 'Logement (bague extérieure)') + ' — Ø' + d + ' mm</div>' +
+    '<div style="font-family:ui-monospace,monospace;font-size:1rem;font-weight:600;color:var(--text);">' + (rec.tol || '—') + '</div>' +
     '<div style="font-size:0.78rem;color:var(--text2);margin-top:4px;">' + rec.desc + '</div>' +
-    '<div style="font-size:0.72rem;margin-top:6px;color:var(--text3);">Tolérance saisie : <strong>' + current + '</strong>' +
-    (match ? ' <span style="color:var(--green)">✓ compatible</span>' : ' <span style="color:var(--amber)">→ vérifier</span>') +
-    '</div></div>';
-}
-
-function roulRec_intTournante(d, classe) {
-  if (d <= 18)  return { tol: 'js5 à k5', desc: 'Très petit Ø — transition/léger serrage', classe: 'trans' };
-  if (d <= 100) return { tol: 'k5 à m5', desc: 'Serré — bague tourne, charge normale', classe: 'serre' };
-  if (d <= 200) return { tol: 'm6 à n6', desc: 'Serré fort — grands Ø, charge lourde', classe: 'serre' };
-  return { tol: 'p6 à r6', desc: 'Très serré — très grands Ø', classe: 'serre' };
-}
-
-function roulRec_extFixe(d, classe) {
-  if (d <= 80)  return { tol: 'H7 à JS7', desc: 'Jeu à transition — démontable', classe: 'jeu' };
-  if (d <= 250) return { tol: 'JS7 à K7', desc: 'Transition — standard', classe: 'trans' };
-  return { tol: 'K7 à M7', desc: 'Serré — grands Ø fixes', classe: 'serre' };
+    (cls ? '<div style="font-size:0.72rem;margin-top:6px;color:var(--text3);">Tolérance saisie : <strong>' + current + '</strong>' +
+      (match ? ' <span style="color:var(--green)">✓ identique à la recommandation</span>' : ' <span style="color:var(--amber)">→ différente de la recommandation</span>') + '</div>' : '') +
+    '</div>';
+  html += '<div style="margin-top:10px;font-size:0.75rem;color:var(--blue2);">Source : SKF, catalogue « Rolling bearings » (2018), tableaux des tolérances de portées pour conditions standard (roulements de tolérance Normale, arbre plein en acier, logement monobloc en fonte ou acier). Arbre creux, logement en alliage léger, vitesses ou températures élevées : se reporter au catalogue du fabricant.</div></div>';
+  return html;
 }
 
 // ── Schéma SVG tolérances ─────────────────────────────────────────────────────
