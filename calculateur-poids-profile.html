@@ -355,7 +355,7 @@ function onMateriau() {
 
 function g(id) { return document.getElementById(id).value; }
 
-// ── Catalogue de tailles standards par forme ─────────────────────────────────
+// ── Catalogue de tailles standards par forme (UPN, IPE, HEA : ArcelorMittal, programme de vente) ──
 const STANDARD_SIZES = {
   tube_carre: [
     { label: '20 × 20 × 2',  v: { tc_B: 20,  tc_H: 20,  tc_e: 2 } },
@@ -439,10 +439,8 @@ const STANDARD_SIZES = {
     { label: '80 × 80 × 8', v: { co_B: 80, co_H: 80, co_e: 8 } },
   ],
   upn: [
-    { label: 'UPN 30', A: 5.44, v: { u_H: 30, u_B: 33, u_e: 5, u_tf: 7 } },
-    { label: 'UPN 40', A: 6.21, v: { u_H: 40, u_B: 35, u_e: 5, u_tf: 7 } },
-    { label: 'UPN 50', A: 7.12, v: { u_H: 50, u_B: 38, u_e: 5, u_tf: 7 } },
-    { label: 'UPN 65', A: 9.03, v: { u_H: 65, u_B: 42, u_e: 5.5, u_tf: 7.5 } },
+    { label: 'UPN 50', A: 7.1, v: { u_H: 50, u_B: 38, u_e: 5, u_tf: 7 } },
+    { label: 'UPN 65', A: 9.0, v: { u_H: 65, u_B: 42, u_e: 5.5, u_tf: 7.5 } },
     { label: 'UPN 80', A: 11.0, v: { u_H: 80, u_B: 45, u_e: 6, u_tf: 8 } },
     { label: 'UPN 100', A: 13.5, v: { u_H: 100, u_B: 50, u_e: 6, u_tf: 8.5 } },
     { label: 'UPN 120', A: 17.0, v: { u_H: 120, u_B: 55, u_e: 7, u_tf: 9 } },

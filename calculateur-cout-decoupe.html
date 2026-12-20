@@ -170,11 +170,11 @@ footer{text-align:center;margin-top:3rem;font-size:.72rem;color:var(--text3);lin
   <div class="grid4">
     <div class="field">
       <label>Vitesse de coupe <span class="label-unit">mm/min</span></label>
-      <input id="speed" type="number" value="1800" min="1" step="50">
+      <input id="speed" type="number" value="860" min="1" step="10">
     </div>
     <div class="field">
       <label>Temps de perçage <span class="label-unit">s / perçage</span></label>
-      <input id="pierceTime" type="number" value="2.5" min="0" step=".1">
+      <input id="pierceTime" type="number" value="0.7" min="0" step=".1">
     </div>
     <div class="field">
       <label>Déplacements / manutention <span class="label-unit">%</span></label>
@@ -201,7 +201,7 @@ footer{text-align:center;margin-top:3rem;font-size:.72rem;color:var(--text3);lin
       <input id="efficiency" type="number" value="90" min="1" max="100" step="1">
     </div>
   </div>
-  <p class="help">Les valeurs par défaut sont volontairement modifiables : elles servent de base de chiffrage, pas de tarif universel.</p>
+  <p class="help">Vitesse et temps de perçage par défaut, plasma : abaque Hypertherm Powermax45 XP, acier doux 10 mm, 45 A, air, réglage « meilleure qualité » (860 mm/min, délai de perçage 0,7 s), données fabricant obtenues en laboratoire avec des consommables neufs. Laser : 1 000 mm/min, simple ordre de grandeur pour un laser fibre de quelques kW à l'oxygène en 10 mm, sans source normalisée. Ajoutez au temps de perçage le palpage et les montées/descentes de votre machine. Taux horaires, consommables, frais et marge : il n'existe pas de valeur de référence, remplacez-les par vos propres coûts.</p>
 </div>
 
 <div class="card">
@@ -271,10 +271,10 @@ function setProcess(btn){
   btn.classList.add('active');
   process=btn.dataset.process;
   if(process==='plasma'){
-    $('speed').value=1800;$('pierceTime').value=2.5;$('consumableHour').value=8;$('consumablePierce').value=.10;$('gasHour').value=0;
+    $('speed').value=860;$('pierceTime').value=0.7;$('consumableHour').value=8;$('consumablePierce').value=.10;$('gasHour').value=0;
     $('gas-row').style.display='none';
   }else{
-    $('speed').value=3000;$('pierceTime').value=1.0;$('consumableHour').value=5;$('consumablePierce').value=.03;$('gasHour').value=6;
+    $('speed').value=1000;$('pierceTime').value=1.0;$('consumableHour').value=5;$('consumablePierce').value=.03;$('gasHour').value=6;
     $('gas-row').style.display='block';
   }
 }
