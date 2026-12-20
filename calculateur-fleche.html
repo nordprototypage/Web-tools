@@ -257,7 +257,7 @@
       <div class="field"><label>Hauteur H (sens de la charge) <span class="label-unit">mm</span></label><input type="number" id="tc_H" value="50" min="1" step="1"></div>
       <div class="field"><label>Épaisseur de paroi e <span class="label-unit">mm</span></label><input type="number" id="tc_e" value="3" min="0.1" step="0.1"></div>
       <div style="display:flex;align-items:flex-end;padding-bottom:2px;">
-        <span style="font-size:0.75rem;color:var(--text3);">I = (BH³ − b·h³) / 12</span>
+        <span style="font-size:0.75rem;color:var(--text3);">I = (BH³ − b·h³) / 12 — angles vifs (écart estimé affiché avec le résultat)</span>
       </div>
     </div>
 
@@ -284,7 +284,7 @@
       <div class="field"><label>Largeur semelle b <span class="label-unit">mm</span></label><input type="number" id="ipe_b" value="55" min="1" step="1"></div>
       <div class="field"><label>Ép. âme tw <span class="label-unit">mm</span></label><input type="number" id="ipe_tw" value="4.1" min="0.1" step="0.1"></div>
       <div class="field"><label>Ép. semelle tf <span class="label-unit">mm</span></label><input type="number" id="ipe_tf" value="5.7" min="0.1" step="0.1"></div>
-      <div style="grid-column:1/-1"><span style="font-size:0.75rem;color:var(--text2);">Profilé de la liste : I issu du catalogue (congés inclus). Cotes modifiées à la main : I = b·H³/12 − (b−tw)·(H−2tf)³/12 (congés ignorés).</span></div>
+      <div style="grid-column:1/-1"><span style="font-size:0.75rem;color:var(--text2);"><strong>Flexion autour de l'axe fort</strong> (charge parallèle à l'âme). Profilé de la liste : I issu du catalogue (congés inclus). Cotes modifiées à la main : I = b·H³/12 − (b−tw)·(H−2tf)³/12 (congés ignorés).</span></div>
     </div>
 
   </div>
@@ -349,6 +349,7 @@
     <div class="card">
       <div class="card-title">Détail du calcul</div>
       <table class="formula-table" id="formula-table"></table>
+      <p id="source-reperes" style="font-size:0.75rem;color:var(--text2);margin-top:10px;line-height:1.45;"></p>
     </div>
 
     <button class="btn-pdf" id="btn-pdf" onclick="exportPDF()">Exporter en PDF</button>
@@ -430,7 +431,10 @@ function calcInertie() {
       if (!need('tc_B', 'tc_H', 'tc_e')) return bad;
       const B = num('tc_B'), H = num('tc_H'), e = num('tc_e');
       if (2 * e >= Math.min(B, H)) return { I: null, err: "L'épaisseur doit être inférieure à la moitié des dimensions." };
-      return { I: (B * pw(H, 3) - (B - 2 * e) * pw(H - 2 * e, 3)) / 12, yMax: H / 2, label: 'Tube ' + B + '×' + H + '×' + e };
+      const I = (B * pw(H, 3) - (B - 2 * e) * pw(H - 2 * e, 3)) / 12;
+      const ro = e * (e <= 6 ? 2 : e <= 10 ? 2.5 : 3), ri = ro - e;
+      const Ir = roundedRectI(B, H, ro) - roundedRectI(B - 2 * e, H - 2 * e, ri);
+      return { I, yMax: H / 2, label: 'Tube ' + B + '×' + H + '×' + e + ' (angles vifs)', ecart: (I / Ir - 1) * 100, ro };
     }
     case 'tube_rond': {
       if (!need('tr_D', 'tr_e')) return bad;
@@ -453,11 +457,20 @@ function calcInertie() {
       const H = num('ipe_H'), b = num('ipe_b'), tw = num('ipe_tw'), tf = num('ipe_tf');
       if (2 * tf >= H || tw >= b) return { I: null, err: 'Cotes du profilé incohérentes (ép. semelle, âme).' };
       const r = $('ipe_ref').value;
-      if (r) { const [k, i] = r.split(':'), p = PROFILES[k][i]; return { I: p[5] * 1e4, yMax: H / 2, label: k + ' ' + p[0] + ' (I catalogue)' }; }
-      return { I: b * pw(H, 3) / 12 - (b - tw) * pw(H - 2 * tf, 3) / 12, yMax: H / 2, label: 'Profil en I H' + H + ' (cotes saisies)' };
+      if (r) { const [k, i] = r.split(':'), p = PROFILES[k][i]; return { I: p[5] * 1e4, yMax: H / 2, label: k + ' ' + p[0] + ' (I catalogue, axe fort)' }; }
+      return { I: b * pw(H, 3) / 12 - (b - tw) * pw(H - 2 * tf, 3) / 12, yMax: H / 2, label: 'Profil en I H' + H + ' (cotes saisies, axe fort)' };
     }
   }
   return { I: null, err: 'Profil inconnu.' };
+}
+
+// Inertie (axe horizontal) d'un rectangle plein B×H à 4 angles de rayon r — sert uniquement à estimer l'écart dû aux angles vifs
+function roundedRectI(B, H, r) {
+  r = Math.max(0, Math.min(r, B / 2, H / 2));
+  const yc = H / 2 - r, A = Math.PI * r * r / 4, yb = 4 * r / (3 * Math.PI);
+  const Isq = r * (Math.pow(H / 2, 3) - Math.pow(yc, 3)) / 3;
+  const Iqc = Math.PI * Math.pow(r, 4) / 16 - A * yb * yb + A * Math.pow(yc + yb, 2);
+  return B * Math.pow(H, 3) / 12 - 4 * (Isq - Iqc);
 }
 
 // ── Cas : δ = F·L³ / (kd·E·I) ; M = F·L / km (F = charge ponctuelle ou charge totale Q) ──
@@ -535,8 +548,10 @@ function calculate() {
     '<div class="stat-card"><div class="sv">' + fmt(sigma, 1) + ' MPa</div><div class="sl">Contrainte σ max (flexion)</div></div>';
 
   const info = t => '<div class="alert alert-info">' + t + '</div>';
-  if (delta > L / 300) az.innerHTML += info('La flèche calculée dépasse L/300 (' + (L / 300).toFixed(1) + ' mm), repère de rigidité souvent utilisé.');
-  else if (delta > L / 500) az.innerHTML += info('La flèche calculée dépasse L/500 (' + (L / 500).toFixed(1) + ' mm), autre repère de rigidité courant.');
+  const Lr = currentAppui === 'console' ? 2 * L : L, Lrt = currentAppui === 'console' ? '2L' : 'L';
+  if (delta > Lr / 300) az.innerHTML += info('La flèche calculée dépasse ' + Lrt + '/300 (' + (Lr / 300).toFixed(1) + ' mm), valeur limite recommandée pour les planchers de bâtiment en général (voir les sources sous le détail du calcul).');
+  else if (delta > Lr / 500) az.innerHTML += info('La flèche calculée dépasse ' + Lrt + '/500 (' + (Lr / 500).toFixed(1) + ' mm), valeur limite recommandée pour les planchers supportant des poteaux (voir les sources sous le détail du calcul).');
+  if (g.ecart) az.innerHTML += info('Section calculée en angles vifs. Un tube formé à froid a des angles arrondis (rayon extérieur usuel ≈ ' + fmt(g.ro, 1) + ' mm pour cette épaisseur) : son inertie réelle est plus faible, et la flèche et la contrainte réelles sont environ <strong>' + g.ecart.toFixed(1) + ' % plus élevées</strong> que les valeurs affichées.');
   const re = RE[mat.value];
   if (re && sigma > re) az.innerHTML += '<div class="alert alert-warn">σ dépasse l\'ordre de grandeur de la limite élastique de ce matériau (≈ ' + re + ' MPa) : le modèle élastique linéaire n\'est plus valable.</div>';
   if (L < 10 * 2 * g.yMax) az.innerHTML += info('Poutre courte (L < 10 × hauteur) : la déformation due à l\'effort tranchant, non prise en compte ici, peut devenir significative.');
@@ -555,8 +570,10 @@ function calculate() {
     '<tr><td>Moment max M</td><td>' + fmt(M, 1) + ' N·mm = ' + (M / 1000).toFixed(1) + ' N·m  (' + c.m + ')</td></tr>' +
     '<tr><td>Flèche δ</td><td><strong>' + delta.toFixed(3) + ' mm</strong></td></tr>' +
     '<tr><td>Contrainte σ max</td><td>' + sigma.toFixed(2) + ' MPa</td></tr>' +
-    '<tr><td>Repère L/300</td><td>' + (L / 300).toFixed(2) + ' mm</td></tr>' +
-    '<tr><td>Repère L/500</td><td>' + (L / 500).toFixed(2) + ' mm</td></tr>';
+    (g.ecart ? '<tr><td>Écart angles vifs</td><td>flèche et σ réelles ≈ +' + g.ecart.toFixed(1) + ' % (rayon ext. ≈ ' + fmt(g.ro, 1) + ' mm)</td></tr>' : '') +
+    '<tr><td>Repère ' + Lrt + '/300</td><td>' + (Lr / 300).toFixed(2) + ' mm (planchers en général)</td></tr>' +
+    '<tr><td>Repère ' + Lrt + '/500</td><td>' + (Lr / 500).toFixed(2) + ' mm (planchers supportant des poteaux)</td></tr>';
+  $('source-reperes').innerHTML = 'Repères de flèche : valeurs limites recommandées pour les poutres de bâtiment (flèche due aux charges variables), Eurocode 3, NF EN 1993-1-1 et son annexe nationale NF EN 1993-1-1/NA (AFNOR). Pour une console, la longueur à considérer est égale à deux fois la longueur du porte-à-faux. Ces valeurs concernent le bâtiment : pour une machine ou un équipement, la limite dépend de l\'usage et doit être fixée par le concepteur.';
 
   drawBeam(delta, L, rep, a);
   $('btn-pdf').disabled = false;
