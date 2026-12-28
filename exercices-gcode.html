@@ -41,7 +41,13 @@ header { display: flex; }
 .rappel ul { padding-left: 1.1rem; } .rappel li { margin: .18rem 0; }
 .rappel b { font-family: var(--mono); color: var(--accent); white-space: nowrap; }
 .rappel p { margin-top: .45rem; }
-textarea { width: 100%; min-height: 190px; padding: 10px 12px; border: 1px solid var(--border2); border-radius: 8px; font: .95rem/1.55 var(--mono); color: var(--text); background: #fff; resize: vertical; display: block; }
+.editeur { display: flex; border: 1px solid var(--border2); border-radius: 8px; background: #fff; overflow: hidden; }
+.editeur:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.editeur textarea, .numeros { font: 16px/25px var(--mono); padding-top: 10px; padding-bottom: 10px; }
+.editeur textarea { flex: 1; min-width: 0; padding-left: 12px; padding-right: 12px; border: 0; outline: 0; background: none; color: var(--text); resize: none; display: block; white-space: pre; overflow: auto hidden; }
+.numeros { flex: none; min-width: 44px; padding-left: 8px; padding-right: 10px; text-align: right; color: var(--text3); background: var(--surface2); border-right: 1px solid var(--border); user-select: none; }
+.numeros .err { background: var(--red); color: #fff; font-weight: 700; margin: 0 -10px 0 -8px; padding-right: 10px; }
+.corr pre span { display: inline-block; width: 1.6rem; margin-right: .9rem; text-align: right; color: var(--text3); user-select: none; }
 label.code { display: block; margin-top: .9rem; font-size: .8rem; font-weight: 600; color: var(--text2); margin-bottom: 5px; }
 .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
 .actions button { padding: 11px 18px; border-radius: 9px; font: 600 .92rem system-ui, sans-serif; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: #fff; }
@@ -63,7 +69,6 @@ footer { text-align: center; font-size: .8rem; color: var(--text2); }
 @media (max-width: 700px) {
   .page { grid-template-columns: 1fr; } .menu { display: none; } .choix { display: block; }
   .choix select { width: 100%; padding: 11px 12px; border: 1px solid var(--border2); border-radius: 9px; background: #fff; color: var(--text); font: 600 1rem system-ui, sans-serif; }
-  textarea { font-size: 16px; }
 }
 </style>
 <link rel="stylesheet" href="style-outils.css">
@@ -91,7 +96,7 @@ footer { text-align: center; font-size: .8rem; color: var(--text2); }
         <svg class="dessin" id="dessin" viewBox="0 0 440 300" role="img" aria-label="Schéma de l'exercice"></svg>
       </div>
       <label class="code" for="prog">Ton programme</label>
-      <textarea id="prog" spellcheck="false" autocomplete="off" autocapitalize="characters"></textarea>
+      <div class="editeur"><div class="numeros" id="numeros" aria-hidden="true"></div><textarea id="prog" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="characters"></textarea></div>
       <div class="actions">
         <button type="button" id="verifier">Vérifier</button>
         <button type="button" id="nouveau" class="sec">Nouvelles valeurs</button>
@@ -307,15 +312,15 @@ const EXOS = [
   sol: v => `G90\nG0 ${pt(v.x + v.r, v.y)}\nG3 ${pt(v.x + v.r, v.y)} I-${v.r} J0 F300`, note: 'Départ à droite : le centre est à gauche, donc I est négatif et J vaut 0.',
   juge: (p, v) => { exige(p, 'G90', 'G0', 'G3'); cercle(p.usinage, v.x, v.y, v.r, 3); } },
 
-{ groupe: 'Contours', nom: 'Rectangle à congés', titre: 'Rectangle avec congés (G1 et G3)', ex: 'G90\nG0 X… Y…\nG1 X… Y… F300\nG3 X… Y… I… J…\n…',
-  aide: ['G90', 'G0 X Y', 'G1 X Y', 'G3 X Y I J', 'I J', 'F300'], astuce: 'Alterne un côté droit (G1) et un quart de cercle (G3).',
+{ groupe: 'Contours', nom: 'Rectangle à congés', titre: 'Rectangle avec congés (G1 et G3)', ex: 'G90\nG0 X… Y…\nG91\nG1 X… Y… F300\nG3 X… Y… I… J…\n…',
+  aide: ['G90', 'G0 X Y', 'G91', 'G1 X Y', 'G3 X Y I J', 'I J', 'F300'], astuce: 'Le calcul mental est plus simple en G91 : un côté droit mesure la cote moins 2 rayons, et chaque congé avance d\'un rayon en X et en Y. I et J s\'écrivent pareil en G90 et en G91.',
   tire: () => ({ L: alea(90, 150), H: alea(60, 90), r: alea(10, 20) }),
-  txt: v => ['Usine le contour complet. Le coin bas-gauche du rectangle est en X0 Y0. Avance : F300.', { 'Départ': pt(v.r, 0), 'Largeur': v.L + ' mm', 'Hauteur': v.H + ' mm', 'Rayon des congés': v.r + ' mm' }],
+  txt: v => ['Rejoins le départ en absolu (G90), puis usine le contour complet en relatif (G91) ou en absolu, au choix. Le coin bas-gauche du rectangle est en X0 Y0. Avance : F300.', { 'Départ': pt(v.r, 0), 'Largeur': v.L + ' mm', 'Hauteur': v.H + ' mm', 'Rayon des congés': v.r + ' mm' }],
   dess: v => dessine([[0, 0], [v.L, v.H]], o => { const { X, Y, e } = o, r = v.r * e; return `<rect x="${X(0)}" y="${Y(v.H)}" width="${v.L * e}" height="${v.H * e}" rx="${r}" ${PIECE}/>` + o.p(v.r, 0, VERT) + o.t(v.r, 0, 'Départ', 6, -9, 'start', VERT) + o.t(v.L / 2, 0, v.L, 20, 20, 'middle') + o.t(v.L, v.H / 2, v.H) + o.t(v.L - v.r, v.H - v.r, 'R' + v.r, -4, 6, 'end'); }),
   pts: ({ L, H, r }) => [seg(L - r, 0), seg(L, r, [L - r, r]), seg(L, H - r), seg(L - r, H, [L - r, H - r]), seg(r, H), seg(0, H - r, [r, H - r]), seg(0, r), seg(r, 0, [r, r])],
-  sol: ({ L, H, r }) => `G90\nG0 X${r} Y0\nG1 X${L - r} Y0 F300\nG3 X${L} Y${r} I0 J${r}\nG1 X${L} Y${H - r}\nG3 X${L - r} Y${H} I-${r} J0\nG1 X${r} Y${H}\nG3 X0 Y${H - r} I0 J-${r}\nG1 X0 Y${r}\nG3 X${r} Y0 I${r} J0`,
-  note: 'Pour un quart de cercle, R fonctionne aussi à la place de I et J.',
-  juge(p, v) { exige(p, 'G90', 'G0', 'G1'); contour(p.usinage, { x: v.r, y: 0 }, this.pts(v)); } },
+  sol: ({ L, H, r }) => { const a = L - 2 * r, c = H - 2 * r; return `G90\nG0 X${r} Y0\nG91\nG1 X${a} Y0 F300\nG3 X${r} Y${r} I0 J${r}\nG1 X0 Y${c}\nG3 X-${r} Y${r} I-${r} J0\nG1 X-${a} Y0\nG3 X-${r} Y-${r} I0 J-${r}\nG1 X0 Y-${c}\nG3 X${r} Y-${r} I${r} J0`; },
+  note: 'En absolu (G90), c\'est aussi accepté : on écrit alors les coordonnées de chaque point. Pour un quart de cercle, R fonctionne aussi à la place de I et J.',
+  juge(p, v) { exige(p, 'G0', 'G1'); contour(p.usinage, { x: v.r, y: 0 }, this.pts(v)); } },
 
 { groupe: 'Contours', nom: 'Carré et cercle', titre: 'Découpe laser : carré (G91) et cercle (G90)', ex: 'G90\nG0 X… Y…\nM3 S1000\nG91\nG1 …\n…\nM5',
   aide: ['G90', 'G91', 'G0 X Y', 'M3 S1000L', 'G1 X Y', 'G2 X Y I J', 'I J', 'F300', 'M5L'], astuce: 'Pense à repasser en G90 après le carré.',
@@ -439,6 +444,12 @@ function menu() {
   $('menu').innerHTML = h + `<div class="score">${faits.length} / ${EXOS.length} réussis</div>`;
   $('choix').innerHTML = s + '</optgroup>';
 }
+// Numéros de ligne ; la zone de saisie grandit avec le programme. err = ligne à signaler
+function numerote(err) {
+  const t = $('prog'), n = Math.max(8, t.value.split('\n').length, t.value ? 0 : t.placeholder.split('\n').length);
+  $('numeros').innerHTML = Array.from({ length: n }, (_, i) => `<div${i + 1 === err ? ' class="err"' : ''}>${i + 1}</div>`).join('');
+  t.style.height = n * 25 + 20 + 'px';
+}
 function affiche(i, neuf) {
   etat[courant].code = $('prog').value;
   courant = i; const e = EXOS[i], st = etat[i];
@@ -448,24 +459,26 @@ function affiche(i, neuf) {
   $('consigne').innerHTML = '<p>' + t + '</p>';
   $('donnees').innerHTML = Object.entries(d).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   $('rappel').innerHTML = '<h3>Aide : commandes à utiliser</h3><ul>' + e.aide.map(c => `<li><b>${AIDE[c][0]}</b> : ${AIDE[c][1]}</li>`).join('') + '</ul>' + (e.astuce ? `<p>💡 ${e.astuce}</p>` : '');
-  $('prog').value = st.code; $('prog').placeholder = 'Exemple :\n' + e.ex;
+  $('prog').value = st.code; $('prog').placeholder = e.ex; numerote();
   $('reponse').hidden = true; $('suivant').hidden = i === EXOS.length - 1;
   e.dess(st.v); menu();
 }
 function verifie() {
   const e = EXOS[courant], v = etat[courant].v, src = $('prog').value, z = $('verdict');
-  let ok = false, msg;
+  let ok = false, msg, err = 0;
   if (!src.trim()) msg = 'Écris ton programme avant de vérifier.';
   else try { e.juge(lire(src, e.dep ? e.dep(v) : {}), v); ok = true; msg = 'Bravo, le programme est correct !'; }
-  catch (x) { if (!(x instanceof Erreur)) throw x; msg = (x.ligne ? 'Ligne ' + x.ligne + ' : ' : '') + x.message; if (!x.ligne) msg = msg[0].toUpperCase() + msg.slice(1); }
+  catch (x) { if (!(x instanceof Erreur)) throw x; err = x.ligne; msg = (x.ligne ? 'Ligne ' + x.ligne + ' : ' : '') + x.message; if (!x.ligne) msg = msg[0].toUpperCase() + msg.slice(1); }
   z.className = 'verdict ' + (ok ? 'ok' : 'ko'); z.textContent = (ok ? '✅ ' : '❌ ') + msg;
   document.querySelector('.corr').hidden = !src.trim();
-  $('solution').textContent = e.sol(v); $('note').textContent = e.note;
+  numerote(err);
+  $('solution').innerHTML = e.sol(v).split('\n').map((l, i) => `<span>${i + 1}</span>${l}`).join('\n'); $('note').textContent = e.note;
   $('reponse').hidden = false;
   if (ok && !faits.includes(courant)) { faits.push(courant); try { localStorage.setItem(CLE, JSON.stringify(faits)); } catch (x) {} menu(); }
 }
 $('menu').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { const i = +b.dataset.i; affiche(i); $('menu').querySelector(`[data-i="${i}"]`).focus(); } });
 $('choix').addEventListener('change', ev => affiche(+ev.target.value));
+$('prog').addEventListener('input', () => numerote());
 $('verifier').addEventListener('click', verifie);
 $('nouveau').addEventListener('click', () => affiche(courant, true));
 $('suivant').addEventListener('click', () => affiche(courant + 1));
