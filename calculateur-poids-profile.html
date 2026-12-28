@@ -11,7 +11,7 @@
       --bg: #f5f3ef; --surface: #fff; --surface2: #f0ede8;
       --border: #d8d4cc; --border2: #c5c0b8;
       --text: #1a1917; --text2: #6b6760; --text3: #9c9890;
-      --accent: #1a3faa; --accent-dark: #122d80; --accent-light: #e6ebf8;
+      --accent: #003d92; --accent-dark: #122d80; --accent-light: #E6EEF8;
       --green: #1a7a4a; --green-light: #e3f5ec;
       --amber: #b86a10; --amber-light: #fdf0e0;
       --red: #b03030; --red-light: #faeaea;
@@ -101,6 +101,7 @@
     footer { text-align: center; margin-top: 3rem; font-size: 0.72rem; color: var(--text3); line-height: 1.6; }
   .alert-info{background:#e6edf5;border:1px solid #b8c9dc;color:#2d4a6e;line-height:1.45;padding:12px 16px;border-radius:10px;font-size:0.85rem;margin-bottom:1.25rem}.alert-info a{color:inherit;text-decoration:underline}
 </style>
+<link rel="stylesheet" href="style-outils.css">
 </head>
 <body>
 
@@ -123,6 +124,8 @@
 <div class="alert-info" role="note"><strong>Outil indicatif.</strong> Masse théorique calculée à partir de la section nominale et d'une masse volumique moyenne. Les tolérances de laminage, les nuances exactes et les revêtements (galvanisation, peinture) font varier la masse réelle de quelques %. Ne remplace pas les données du fournisseur ; l'utilisateur reste seul responsable de l'usage des résultats. <a href="https://nord-prototypage.fr/conditions-generales-de-vente/" target="_top" rel="noopener">Voir nos conditions générales de vente</a>.</div>
 
   <!-- 1. Profil -->
+<div class="colonnes">
+<div class="saisie">
   <div class="card">
     <div class="card-title">Type de section</div>
     <div class="choice-group" id="profil-group" style="margin-bottom:1.25rem;flex-wrap:wrap;">
@@ -296,7 +299,9 @@
   <button class="btn-calc" onclick="calculate()">Calculer le poids →</button>
 
   <!-- Résultats -->
+</div>
   <div class="results" id="results">
+<div class="res-droite">
 
     <div id="alert-zone"></div>
 
@@ -326,12 +331,16 @@
     </div>
 
     <!-- Détail calcul -->
-    <div class="card">
+    </div>
+<div class="res-gauche">
+<div class="card">
       <div class="card-title">Détail du calcul</div>
       <table class="formula-table" id="formula-table"></table>
     </div>
+</div>
 
   </div>
+</div>
 
 </div>
 
@@ -665,13 +674,13 @@ function calculate() {
   drawSchema(currentProfil);
 
   document.getElementById('results').classList.add('visible');
-  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (window.npPret && innerWidth < 860) document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // ── Schéma SVG de la section ──────────────────────────────────────────────────
 function drawSchema(profil) {
   const svg = document.getElementById('schema-svg');
-  const ac = '#1a3faa';
+  const ac = '#003d92';
   const W = 140, H = 140, cx = 70, cy = 70;
   let s = '';
 
@@ -734,6 +743,7 @@ if (window.ResizeObserver) {
   setInterval(sendHeight, 1000);
 }
 window.addEventListener('load', sendHeight);
+window.addEventListener('load', () => setTimeout(() => { window.npPret = true; }, 300)); // pas de défilement automatique au chargement
 sendHeight();
 </script>
 <script>

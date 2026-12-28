@@ -11,7 +11,7 @@
       --bg: #f5f3ef; --surface: #fff; --surface2: #f0ede8;
       --border: #d8d4cc; --border2: #c5c0b8;
       --text: #1a1917; --text2: #6b6760; --text3: #9c9890;
-      --accent: #1a3faa; --accent-dark: #122d80; --accent-light: #e6ebf8;
+      --accent: #003d92; --accent-dark: #122d80; --accent-light: #E6EEF8;
       --green: #1a7a4a; --green-light: #e3f5ec;
       --amber: #b86a10; --amber-light: #fdf0e0;
       --red: #b03030; --red-light: #faeaea;
@@ -122,7 +122,7 @@
     @media print {
       * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       body { background: #fff; padding: 0; min-height: 0; }
-      .app > .card, .btn-pdf { display: none !important; }
+      .saisie, .btn-pdf { display: none !important; }
       .print-only { display: block; margin-bottom: 1rem; font-size: 0.9rem; }
       header { margin-bottom: 1rem; }
       .card, .stat-card, .alert { break-inside: avoid; }
@@ -132,6 +132,7 @@
     .alert a { color: inherit; text-decoration: underline; }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   </style>
+<link rel="stylesheet" href="style-outils.css">
 </head>
 <body>
 
@@ -157,6 +158,8 @@
   <div class="alert alert-info" role="note"><strong>Outil indicatif.</strong> Estimation par les formules classiques de RDM (poutre homogène à section constante, domaine élastique). Poids propre, effort tranchant, congés des profilés et charges dynamiques ne sont pas pris en compte. Ne remplace ni une note de calcul ni la vérification par un professionnel qualifié ; l'utilisateur reste seul responsable de l'usage des résultats. <a href="https://nord-prototypage.fr/conditions-generales-de-vente/" target="_top" rel="noopener">Voir nos conditions générales de vente</a>.</div>
 
   <!-- 1. Conditions d'appui -->
+<div class="colonnes">
+<div class="saisie">
   <div class="card">
     <div class="card-title">Conditions d'appui</div>
     <div class="choice-group" id="appui-group">
@@ -164,13 +167,13 @@
       <button class="choice-btn active" data-appui="biappui" onclick="setAppui(this)">
         <svg width="80" height="36" viewBox="0 0 80 36">
           <line x1="4" y1="14" x2="76" y2="14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
-          <path d="M28 14 Q40 28 52 14" fill="none" stroke="#1a3faa" stroke-width="1.5" stroke-dasharray="3,2"></path>
+          <path d="M28 14 Q40 28 52 14" fill="none" stroke="#003d92" stroke-width="1.5" stroke-dasharray="3,2"></path>
           <polygon points="4,14 0,22 8,22" fill="currentColor"></polygon>
           <polygon points="76,14 72,22 80,22" fill="currentColor"></polygon>
           <line x1="0" y1="22" x2="8" y2="22" stroke="currentColor" stroke-width="1.5"></line>
           <line x1="72" y1="22" x2="80" y2="22" stroke="currentColor" stroke-width="1.5"></line>
-          <line x1="40" y1="14" x2="40" y2="6" stroke="#1a3faa" stroke-width="1.5"></line>
-          <polygon points="40,14 37,8 43,8" fill="#1a3faa"></polygon>
+          <line x1="40" y1="14" x2="40" y2="6" stroke="#003d92" stroke-width="1.5"></line>
+          <polygon points="40,14 37,8 43,8" fill="#003d92"></polygon>
         </svg>
         Bi-appui simple
         <div class="cb-label">appuis simples</div>
@@ -180,9 +183,9 @@
         <svg width="80" height="36" viewBox="0 0 80 36">
           <rect x="0" y="8" width="10" height="20" fill="currentColor" rx="2"></rect>
           <line x1="10" y1="14" x2="76" y2="14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
-          <path d="M10 14 Q43 14 76 30" fill="none" stroke="#1a3faa" stroke-width="1.5" stroke-dasharray="3,2"></path>
-          <line x1="76" y1="14" x2="76" y2="6" stroke="#1a3faa" stroke-width="1.5"></line>
-          <polygon points="76,14 73,8 79,8" fill="#1a3faa"></polygon>
+          <path d="M10 14 Q43 14 76 30" fill="none" stroke="#003d92" stroke-width="1.5" stroke-dasharray="3,2"></path>
+          <line x1="76" y1="14" x2="76" y2="6" stroke="#003d92" stroke-width="1.5"></line>
+          <polygon points="76,14 73,8 79,8" fill="#003d92"></polygon>
         </svg>
         Console
         <div class="cb-label">encastré — libre</div>
@@ -193,9 +196,9 @@
           <rect x="0" y="8" width="10" height="20" fill="currentColor" rx="2"></rect>
           <rect x="70" y="8" width="10" height="20" fill="currentColor" rx="2"></rect>
           <line x1="10" y1="14" x2="70" y2="14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
-          <path d="M28 14 Q40 26 52 14" fill="none" stroke="#1a3faa" stroke-width="1.5" stroke-dasharray="3,2"></path>
-          <line x1="40" y1="14" x2="40" y2="6" stroke="#1a3faa" stroke-width="1.5"></line>
-          <polygon points="40,14 37,8 43,8" fill="#1a3faa"></polygon>
+          <path d="M28 14 Q40 26 52 14" fill="none" stroke="#003d92" stroke-width="1.5" stroke-dasharray="3,2"></path>
+          <line x1="40" y1="14" x2="40" y2="6" stroke="#003d92" stroke-width="1.5"></line>
+          <polygon points="40,14 37,8 43,8" fill="#003d92"></polygon>
         </svg>
         Encastré–encastré
         <div class="cb-label">deux encastrements</div>
@@ -330,6 +333,7 @@
 
 
   <!-- Résultats -->
+</div>
   <div class="results" id="results">
 
     <div id="alert-zone"></div>
@@ -355,6 +359,7 @@
     <button class="btn-pdf" id="btn-pdf" onclick="exportPDF()">Exporter en PDF</button>
 
   </div>
+</div>
 
 </div>
 
@@ -582,7 +587,7 @@ function calculate() {
 
 // ── Dessin poutre déformée (échelle schématique exagérée) ─────────────────────
 function drawBeam(delta, L, rep, a) {
-  const svg = $('beam-svg'), x0 = 70, x1 = 530, ac = '#1a3faa', baseY = 50, N = 60;
+  const svg = $('beam-svg'), x0 = 70, x1 = 530, ac = '#003d92', baseY = 50, N = 60;
   const d = delta > 0 ? Math.min(delta / (L / 300) * 15 + 3, 40) : 0;
   const al = rep ? 0.5 : Math.min(Math.max(a / L, 0), 1), be = 1 - al;
   const enc = (x, A, B) => B * B * x * x * (3 * A - x * (3 * A + B));

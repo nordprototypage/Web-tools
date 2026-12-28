@@ -1,0 +1,44 @@
+/* Habillage commun des outils Nord Prototypage (chargé après le style propre à chaque page).
+   Palette du site : bleu #003d92 / #002153, gris bleutés #F7FAFC, #EDF2F7. */
+:root {
+  --bg: #F7FAFC; --surface2: #EDF2F7;
+  --border: #DCE3EC; --border2: #C3CDDA;
+  --text: #1A202C; --text2: #4A5568; --text3: #667488;
+  --accent: #003d92; --accent-dark: #002153; --accent-light: #E6EEF8;
+}
+html { background: #fff; }
+/* min-height: 0 : indispensable pour que l'iframe puisse aussi rétrécir */
+body { min-height: 0; box-shadow: inset 0 0 0 1px #CBD5E0; border-radius: 14px; padding: 1.25rem; } /* contour en ombre : une vraie bordure fausserait la hauteur envoyée à WordPress */
+.app { max-width: 1240px; }
+
+header { margin-bottom: 1rem; align-items: center; gap: .9rem; }
+.header-icon { width: 40px; height: 40px; margin-top: 0; }
+header h1, header .h1 { font-size: 1.25rem; }
+.subtitle { margin-top: 2px; }
+
+.alert-info[role="note"] { padding: 9px 14px; font-size: .78rem; margin-bottom: 1rem; }
+.card { border-radius: 10px; padding: 1.1rem 1.2rem; margin-bottom: 1rem; }
+.card { overflow-x: auto; }
+.grid2 > .card { margin-bottom: 0; }
+.card-title { margin-bottom: .8rem; }
+.btn-calc { background: var(--accent); margin-bottom: 1rem; }
+.btn-calc:hover { background: var(--accent-dark); }
+footer { margin-top: 1rem; }
+
+/* Grand écran : saisie à gauche, résultats à droite */
+@media screen and (min-width: 860px) {
+  .colonnes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+  .colonnes .saisie .grid3:has(select):not(.profile-inputs) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .colonnes .grid4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .colonnes .grid4 > .field:first-child:has(> select) { grid-column: span 2; }
+  .colonnes td, .colonnes th { padding: 5px 8px !important; }
+  .colonnes .sv { font-size: 1.35rem; }
+  .colonnes .choice-btn { min-width: 60px; padding: 8px 4px; }
+  /* Bloc de résultats secondaire replacé sous la saisie pour équilibrer les colonnes */
+  .colonnes:has(.res-gauche) { grid-template-rows: auto 1fr; row-gap: 0; }
+  .colonnes .results.visible:has(.res-gauche) { display: contents; }
+  .colonnes .res-droite { grid-column: 2; grid-row: 1 / span 2; }
+  .colonnes .res-gauche { grid-column: 1; grid-row: 2; }
+}
+@media (max-width: 640px) { body { padding: 1rem .75rem; } .card { padding: 1rem .9rem; } td, th { padding-left: 6px !important; padding-right: 6px !important; } }
+@media print { body { box-shadow: none; padding: 0; } }

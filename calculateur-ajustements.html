@@ -11,7 +11,7 @@
       --bg: #f5f3ef; --surface: #fff; --surface2: #f0ede8;
       --border: #d8d4cc; --border2: #c5c0b8;
       --text: #1a1917; --text2: #6b6760; --text3: #9c9890;
-      --accent: #1a3faa; --accent-dark: #122d80; --accent-light: #e6ebf8;
+      --accent: #003d92; --accent-dark: #122d80; --accent-light: #E6EEF8;
       --green: #1a7a4a; --green-light: #e3f5ec;
       --amber: #b86a10; --amber-light: #fdf0e0;
       --red: #b03030; --red-light: #faeaea;
@@ -123,6 +123,7 @@
     #roulement-fields { display: none; }
   .alert-info{background:#e6edf5;border:1px solid #b8c9dc;color:#2d4a6e;line-height:1.45;padding:12px 16px;border-radius:10px;font-size:0.85rem;margin-bottom:1.25rem}.alert-info a{color:inherit;text-decoration:underline}
 </style>
+<link rel="stylesheet" href="style-outils.css">
 </head>
 <body>
 
@@ -149,6 +150,8 @@
 <div class="alert-info" role="note"><strong>Outil indicatif.</strong> Écarts et cotes limites selon les tables du système ISO de tolérances (ISO 286), pour des diamètres jusqu'à 500 mm à 20 °C. Les recommandations de montage des roulements sont des repères généraux : la référence reste le catalogue du fabricant. Ne remplace pas la vérification par un professionnel qualifié ; l'utilisateur reste seul responsable de l'usage des résultats. <a href="https://nord-prototypage.fr/conditions-generales-de-vente/" target="_top" rel="noopener">Voir nos conditions générales de vente</a>.</div>
 
   <!-- Diamètre -->
+<div class="colonnes">
+<div class="saisie">
   <div class="card">
     <div class="card-title">Diamètre nominal</div>
     <div class="grid2">
@@ -310,8 +313,10 @@
   </div>
 
   <button class="btn-calc" onclick="calculate()">Calculer les tolérances →</button>
+  <div id="erreur-saisie" role="alert"></div>
 
   <!-- Résultats -->
+</div>
   <div class="results" id="results">
     <div id="alert-zone"></div>
 
@@ -337,6 +342,7 @@
     <div id="roul-result"></div>
 
   </div>
+</div>
 </div>
 
 <script>
@@ -475,10 +481,12 @@ function calculate() {
   const roul   = document.getElementById('toggle-roul').checked;
   const alertZone = document.getElementById('alert-zone');
   alertZone.innerHTML = '';
+  document.getElementById('erreur-saisie').innerHTML = '';
 
   document.getElementById('results').classList.remove('visible');
   if (!(d > 0) || d > D_MAX) {
-    alertZone.innerHTML = '<div class="alert alert-warn">⚠ Diamètre invalide : cet outil couvre les diamètres jusqu\'à ' + D_MAX + ' mm.</div>'; return;
+    alertZone.innerHTML = '<div class="alert alert-warn">⚠ Diamètre invalide : cet outil couvre les diamètres jusqu\'à ' + D_MAX + ' mm.</div>';
+    document.getElementById('erreur-saisie').innerHTML = alertZone.innerHTML; return;
   }
 
   const ri  = getRange(d);
@@ -577,7 +585,7 @@ function calculate() {
   }
 
   document.getElementById('results').classList.add('visible');
-  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (window.npPret && innerWidth < 860) document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // ── Formatage ─────────────────────────────────────────────────────────────────
@@ -658,7 +666,7 @@ function drawSchema(EI, ES, ei, es, type, tolA, tolB, d) {
   const yRef = 130;
   const scale = computeScale(EI, ES, ei, es);
 
-  const cAle   = '#1a3faa', cAleL = '#e6ebf8';
+  const cAle   = '#003d92', cAleL = '#E6EEF8';
   const cArbre = type === 'jeu' ? '#1a7a4a' : type === 'serre' ? '#b03030' : '#b86a10';
   const cArbreL = type === 'jeu' ? '#e3f5ec' : type === 'serre' ? '#faeaea' : '#fdf0e0';
   const cRef = '#ccc';
@@ -729,6 +737,7 @@ function dimLine(x, yHaut, yBas, yRef, scale, ei, es, color) {
 }
 
 document.getElementById('p-h7p6').classList.add('active');
+calculate();
 </script>
 
 <footer>
@@ -749,6 +758,7 @@ if (window.ResizeObserver) {
   setInterval(sendHeight, 1000);
 }
 window.addEventListener('load', sendHeight);
+window.addEventListener('load', () => setTimeout(() => { window.npPret = true; }, 300)); // pas de défilement automatique au chargement
 sendHeight();
 </script>
 <script>

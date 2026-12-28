@@ -10,7 +10,7 @@
 :root{
   --bg:#f5f3ef;--surface:#fff;--border:#d8d4cc;
   --text:#1a1917;--text2:#6b6760;--text3:#9c9890;
-  --accent:#1a3faa;--accent-dark:#122d80;--accent-light:#e6ebf8;
+  --accent:#003d92;--accent-dark:#122d80;--accent-light:#E6EEF8;
   --green:#1a7a4a;--red:#b03030;--red-light:#faeaea;
   --amber:#b86a10;--amber-light:#fdf0e0;
 }
@@ -54,6 +54,7 @@ input:focus,select:focus{border-color:var(--accent);background:var(--surface)}
 footer{text-align:center;margin-top:3rem;font-size:0.72rem;color:var(--text3);line-height:1.7}
 .alert-info{background:#e6edf5;border:1px solid #b8c9dc;color:#2d4a6e;line-height:1.45;padding:12px 16px;border-radius:10px;font-size:0.85rem;margin-bottom:1.25rem}.alert-info a{color:inherit;text-decoration:underline}
 </style>
+<link rel="stylesheet" href="style-outils.css">
 </head>
 <body>
 
@@ -75,6 +76,8 @@ footer{text-align:center;margin-top:3rem;font-size:0.72rem;color:var(--text3);li
 </header>
 <div class="alert-info" role="note"><strong>Outil indicatif.</strong> Dimensionnement d'une clavette parallèle par les formules classiques de cisaillement et de pression sur les flancs (charge statique, couple constant, répartition uniforme sur la longueur portante). Chocs, couples alternés, fatigue et affaiblissement de l'arbre par la rainure ne sont pas pris en compte. Ne remplace ni une note de calcul ni la vérification par un professionnel qualifié ; l'utilisateur reste seul responsable de l'usage des résultats. <a href="https://nord-prototypage.fr/conditions-generales-de-vente/" target="_top" rel="noopener">Voir nos conditions générales de vente</a>.</div>
 
+<div class="colonnes">
+<div class="saisie">
 <div class="card">
   <div class="card-title">Données d'entrée</div>
   <div class="grid2">
@@ -127,7 +130,9 @@ footer{text-align:center;margin-top:3rem;font-size:0.72rem;color:var(--text3);li
 
 <button class="btn-calc" id="np-btn">Calculer les dimensions →</button>
 
+</div>
 <div class="results" id="np-results">
+<div class="res-droite">
   <div id="np-alerts"></div>
   <div class="card">
     <div class="card-title">Dimensions requises</div>
@@ -137,7 +142,9 @@ footer{text-align:center;margin-top:3rem;font-size:0.72rem;color:var(--text3);li
     <div class="card-title">Vérification de la résistance</div>
     <table class="dtable" id="np-tverif"></table>
   </div>
-  <div class="card">
+  </div>
+<div class="res-gauche">
+<div class="card">
     <div class="card-title">Schéma</div>
     <div class="svgwrap" id="np-schema"></div>
   </div>
@@ -145,6 +152,8 @@ footer{text-align:center;margin-top:3rem;font-size:0.72rem;color:var(--text3);li
     <div class="card-title">Recommandations</div>
     <ul class="reclist" id="np-reco"></ul>
   </div>
+</div>
+</div>
 </div>
 
 </div><!-- .app -->
@@ -214,10 +223,10 @@ footer{text-align:center;margin-top:3rem;font-size:0.72rem;color:var(--text3);li
     var x250 = 250;
 
     var o = '<svg viewBox="0 0 510 215" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif" font-size="11">';
-    o += '<rect width="510" height="215" fill="#f8f7f4" rx="8"/>';
+    o += '<rect width="510" height="215" fill="#EDF2F7" rx="8"/>';
 
     /* --- vue en bout --- */
-    o += '<text x="' + cx + '" y="18" text-anchor="middle" font-size="9.5" fill="#9c9890" font-weight="600">VUE EN BOUT</text>';
+    o += '<text x="' + cx + '" y="18" text-anchor="middle" font-size="9.5" fill="#667488" font-weight="600">VUE EN BOUT</text>';
     o += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#e8e4de" stroke="#555" stroke-width="1.5"/>';
     o += '<line x1="' + (cx-r-8) + '" y1="' + cy + '" x2="' + (cx+r+8) + '" y2="' + cy + '" stroke="#bbb" stroke-width="0.8" stroke-dasharray="4,3"/>';
     o += '<line x1="' + cx + '" y1="' + (cy-r-8) + '" x2="' + cx + '" y2="' + (cy+r+8) + '" stroke="#bbb" stroke-width="0.8" stroke-dasharray="4,3"/>';
@@ -226,16 +235,16 @@ footer{text-align:center;margin-top:3rem;font-size:0.72rem;color:var(--text3);li
     o += '<rect x="' + (cx - kw/2) + '" y="' + ky + '" width="' + kw + '" height="' + kh + '" fill="#f59e0b" stroke="#b45309" stroke-width="1.2" rx="1"/>';
     /* cote diam */
     var ydc = cy + r + 16;
-    o += '<line x1="' + (cx-r) + '" y1="' + ydc + '" x2="' + (cx+r) + '" y2="' + ydc + '" stroke="#1a3faa" stroke-width="0.8"/>';
-    o += '<line x1="' + (cx-r) + '" y1="' + (ydc-4) + '" x2="' + (cx-r) + '" y2="' + (ydc+4) + '" stroke="#1a3faa" stroke-width="0.8"/>';
-    o += '<line x1="' + (cx+r) + '" y1="' + (ydc-4) + '" x2="' + (cx+r) + '" y2="' + (ydc+4) + '" stroke="#1a3faa" stroke-width="0.8"/>';
-    o += '<text x="' + cx + '" y="' + (ydc+12) + '" text-anchor="middle" fill="#1a3faa" font-size="10" font-family="ui-monospace,monospace"⌀ ' + d + ' mm</text>';
+    o += '<line x1="' + (cx-r) + '" y1="' + ydc + '" x2="' + (cx+r) + '" y2="' + ydc + '" stroke="#003d92" stroke-width="0.8"/>';
+    o += '<line x1="' + (cx-r) + '" y1="' + (ydc-4) + '" x2="' + (cx-r) + '" y2="' + (ydc+4) + '" stroke="#003d92" stroke-width="0.8"/>';
+    o += '<line x1="' + (cx+r) + '" y1="' + (ydc-4) + '" x2="' + (cx+r) + '" y2="' + (ydc+4) + '" stroke="#003d92" stroke-width="0.8"/>';
+    o += '<text x="' + cx + '" y="' + (ydc+12) + '" text-anchor="middle" fill="#003d92" font-size="10" font-family="ui-monospace,monospace">⌀ ' + d + ' mm</text>';
     /* cote b */
     o += '<line x1="' + (cx-kw/2) + '" y1="' + (ky-8) + '" x2="' + (cx+kw/2) + '" y2="' + (ky-8) + '" stroke="#b45309" stroke-width="0.8"/>';
     o += '<text x="' + cx + '" y="' + (ky-12) + '" text-anchor="middle" fill="#b45309" font-size="9.5" font-family="ui-monospace,monospace">b=' + b + '</text>';
 
     /* --- vue de cote --- */
-    o += '<text x="350" y="18" text-anchor="middle" font-size="9.5" fill="#9c9890" font-weight="600">VUE DE CÔTÉ</text>';
+    o += '<text x="350" y="18" text-anchor="middle" font-size="9.5" fill="#667488" font-weight="600">VUE DE CÔTÉ</text>';
     o += '<rect x="' + x250 + '" y="' + (cy-r) + '" width="' + (kl+55) + '" height="' + (r*2) + '" fill="#e8e4de" stroke="#555" stroke-width="1.5" rx="3"/>';
     o += '<rect x="' + x250 + '" y="' + (cy-r) + '" width="' + kl + '" height="' + kh + '" fill="#f59e0b" stroke="#b45309" stroke-width="1.2" rx="1"/>';
     /* cote L */
@@ -253,9 +262,9 @@ footer{text-align:center;margin-top:3rem;font-size:0.72rem;color:var(--text3);li
 
     /* legende */
     o += '<rect x="10" y="198" width="11" height="9" fill="#f59e0b" stroke="#b45309" stroke-width="1" rx="1"/>';
-    o += '<text x="25" y="207" fill="#6b6760" font-size="9">Clavette b×h = ' + b + '×' + h + ' mm | t1 = ' + t1 + ' mm</text>';
+    o += '<text x="25" y="207" fill="#4A5568" font-size="9">Clavette b×h = ' + b + '×' + h + ' mm | t1 = ' + t1 + ' mm</text>';
     o += '<rect x="230" y="198" width="11" height="9" fill="#e8e4de" stroke="#555" stroke-width="1" rx="1"/>';
-    o += '<text x="245" y="207" fill="#6b6760" font-size="9">Arbre ⌀' + d + ' mm</text>';
+    o += '<text x="245" y="207" fill="#4A5568" font-size="9">Arbre ⌀' + d + ' mm</text>';
     o += '</svg>';
     return o;
   }
@@ -398,7 +407,7 @@ footer{text-align:center;margin-top:3rem;font-size:0.72rem;color:var(--text3);li
 
     /* ---- Affichage ---- */
     results.classList.add('visible');
-    setTimeout(function() { results.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+    if (window.npPret && innerWidth < 860) setTimeout(function() { results.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
   }
 
   /* ---- INIT ---- */
@@ -408,6 +417,7 @@ footer{text-align:center;margin-top:3rem;font-size:0.72rem;color:var(--text3);li
     document.getElementById('np-montage').addEventListener('change', majPadm);
     document.getElementById('np-cond').addEventListener('change', majPadm);
     document.getElementById('np-btn').addEventListener('click', npCalculate);
+    npCalculate();
   });
 
 })();
@@ -426,6 +436,7 @@ if (window.ResizeObserver) {
   setInterval(sendHeight, 1000);
 }
 window.addEventListener('load', sendHeight);
+window.addEventListener('load', () => setTimeout(() => { window.npPret = true; }, 300)); // pas de défilement automatique au chargement
 sendHeight();
 </script>
 <script>

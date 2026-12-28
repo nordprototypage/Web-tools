@@ -10,7 +10,7 @@
 :root{
 --bg:#f5f3ef;--surface:#fff;--surface2:#f0ede8;--border:#d8d4cc;--border2:#c5c0b8;
 --text:#1a1917;--text2:#6b6760;--text3:#9c9890;
---accent:#1a3faa;--accent-dark:#122d80;--accent-light:#e6ebf8;
+--accent:#003d92;--accent-dark:#122d80;--accent-light:#E6EEF8;
 --green:#1a7a4a;--green-light:#e3f5ec;--amber:#b86a10;--amber-light:#fdf0e0;
 --red:#b03030;--red-light:#faeaea
 }
@@ -63,6 +63,7 @@ footer{text-align:center;margin-top:3rem;font-size:.72rem;color:var(--text3);lin
 @media(max-width:520px){body{padding:1.25rem .75rem}header{margin-bottom:1.5rem}.card{padding:1.15rem}.stats-grid{grid-template-columns:1fr 1fr}.sv{font-size:1.15rem}}
 .alert-info{background:#e6edf5;border:1px solid #b8c9dc;color:#2d4a6e;line-height:1.45;padding:12px 16px;border-radius:10px;font-size:0.85rem;margin-bottom:1.25rem}.alert-info a{color:inherit;text-decoration:underline}
 </style>
+<link rel="stylesheet" href="style-outils.css">
 </head>
 <body>
 <div class="app">
@@ -81,6 +82,8 @@ footer{text-align:center;margin-top:3rem;font-size:.72rem;color:var(--text3);lin
 </header>
 <div class="alert-info" role="note"><strong>Outil indicatif.</strong> Estimation de coût à partir de vos propres paramètres (vitesse de coupe, taux horaires, consommables, prix matière). Les valeurs par défaut sont des exemples, pas un tarif. Prix hors taxes. Ne constitue pas un devis ; l'utilisateur reste seul responsable de l'usage des résultats. <a href="https://nord-prototypage.fr/conditions-generales-de-vente/" target="_top" rel="noopener">Voir nos conditions générales de vente</a>.</div>
 
+<div class="colonnes">
+<div class="saisie">
 <div class="card">
   <div class="card-title">Procédé de découpe</div>
   <div class="choice-group">
@@ -228,6 +231,7 @@ footer{text-align:center;margin-top:3rem;font-size:.72rem;color:var(--text3);lin
 
 <button class="btn-calc" onclick="calculate()">Calculer le prix →</button>
 
+</div>
 <div class="results" id="results">
   <div id="alert-zone"></div>
 
@@ -248,6 +252,7 @@ footer{text-align:center;margin-top:3rem;font-size:.72rem;color:var(--text3);lin
     <div class="card-title">Détail matière</div>
     <table class="breakdown" id="material-table"></table>
   </div>
+</div>
 </div>
 
 <footer>
@@ -367,7 +372,7 @@ function calculate(){
 
   alert.innerHTML=`<div class="alert alert-ok">✓ ${process==='plasma'?'Plasma':'Laser'} — ${qty} pièce${qty>1?'s':''} → estimation de <strong>${euro(saleUnit)} HT / pièce</strong>, soit <strong>${euro(sale)} HT</strong> au total.</div>`;
   $('results').classList.add('visible');
-  if(!firstCalc)$('results').scrollIntoView({behavior:'smooth',block:'start'});
+  if (window.npPret && innerWidth < 860) $('results').scrollIntoView({behavior:'smooth',block:'start'});
   firstCalc=false;
 }
 
@@ -387,7 +392,9 @@ function sendHeight(){
 }
 if(window.ResizeObserver)new ResizeObserver(sendHeight).observe(document.body);
 else{window.addEventListener('resize',sendHeight);setInterval(sendHeight,1000)}
-window.addEventListener('load',sendHeight);sendHeight();
+window.addEventListener('load',sendHeight);
+window.addEventListener('load', () => setTimeout(() => { window.npPret = true; }, 300)); // pas de défilement automatique au chargement
+sendHeight();
 </script>
 <script>
 // Affichage des nombres : virgule décimale (usage français, conforme à ISO 80000-1).

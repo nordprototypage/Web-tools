@@ -12,7 +12,7 @@
       --bg: #f5f3ef; --surface: #ffffff; --surface2: #f0ede8;
       --border: #d8d4cc; --border2: #c5c0b8;
       --text: #1a1917; --text2: #6b6760; --text3: #9c9890;
-      --accent: #1a3faa; --accent-dark: #122d80; --accent-light: #e6ebf8;
+      --accent: #003d92; --accent-dark: #122d80; --accent-light: #E6EEF8;
       --steel: #2d4a6e; --steel-light: #e6edf5;
       --amber: #b86a10; --amber-light: #fdf0e0;
     }
@@ -108,7 +108,7 @@
     .seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 500; overflow: hidden; cursor: default; transition: opacity 0.12s; white-space: nowrap; }
     .seg:hover { opacity: 0.8; }
     .seg-waste { background: repeating-linear-gradient(45deg, var(--border), var(--border) 2px, var(--bg) 2px, var(--bg) 8px); }
-    .seg-kerf { background: #e0dcd6; }
+    .seg-kerf { background: #CBD5E0; }
     .seg-trim { background: repeating-linear-gradient(-45deg, #b86a10, #b86a10 2px, #fdf0e0 2px, #fdf0e0 6px); }
     .bar-info { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.7rem; color: var(--text3); width: 72px; flex-shrink: 0; text-align: right; }
 
@@ -131,6 +131,7 @@
     footer { text-align: center; margin-top: 3rem; font-size: 0.72rem; color: var(--text3); }
   .alert-info{background:#e6edf5;border:1px solid #b8c9dc;color:#2d4a6e;line-height:1.45;padding:12px 16px;border-radius:10px;font-size:0.85rem;margin-bottom:1.25rem}.alert-info a{color:inherit;text-decoration:underline}
 </style>
+<link rel="stylesheet" href="style-outils.css">
 </head>
 <body>
 
@@ -565,9 +566,9 @@ function calculate() {
       const cnt = cuts.filter(c => c === l).length;
       return '<div class="legend-item"><div class="ldot" style="background:' + colorMap[l] + '"></div>' + l + ' mm ×' + cnt + '</div>';
     }).join('');
-    if (kerf > 0) lgHtml += '<div class="legend-item"><div class="ldot" style="background:#e0dcd6;border:1px solid #ccc"></div>Trait de scie</div>';
+    if (kerf > 0) lgHtml += '<div class="legend-item"><div class="ldot" style="background:#CBD5E0;border:1px solid #ccc"></div>Trait de scie</div>';
     if (trimTot > 0) lgHtml += '<div class="legend-item"><div class="ldot seg-trim"></div>Recoupe d\'équerrage</div>';
-    lgHtml += '<div class="legend-item"><div class="ldot" style="background:repeating-linear-gradient(45deg,#ccc,#ccc 2px,#f5f3ef 2px,#f5f3ef 8px)"></div>Chute</div>';
+    lgHtml += '<div class="legend-item"><div class="ldot" style="background:repeating-linear-gradient(45deg,#ccc,#ccc 2px,#F7FAFC 2px,#F7FAFC 8px)"></div>Chute</div>';
     legendDiv.innerHTML = lgHtml;
   });
 

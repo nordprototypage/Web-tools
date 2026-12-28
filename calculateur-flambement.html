@@ -11,7 +11,7 @@
       --bg: #f5f3ef; --surface: #fff; --surface2: #f0ede8;
       --border: #d8d4cc; --border2: #c5c0b8;
       --text: #1a1917; --text2: #6b6760; --text3: #9c9890;
-      --accent: #1a3faa; --accent-dark: #122d80; --accent-light: #e6ebf8;
+      --accent: #003d92; --accent-dark: #122d80; --accent-light: #E6EEF8;
       --green: #1a7a4a; --green-light: #e3f5ec;
       --amber: #b86a10; --amber-light: #fdf0e0;
       --red: #b03030; --red-light: #faeaea;
@@ -116,6 +116,7 @@
     .note { font-size: 0.75rem; color: var(--text2); margin-top: 10px; line-height: 1.45; }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   </style>
+<link rel="stylesheet" href="style-outils.css">
 </head>
 <body>
 
@@ -140,6 +141,8 @@
   <div class="alert alert-info" role="note"><strong>Outil indicatif.</strong> Résistance au flambement par flexion d'une barre droite en compression centrée, selon la méthode de NF EN 1993-1-1 § 6.3.1 (acier au carbone). Charges excentrées, flexion combinée, flambement par torsion ou déversement, voilement local des parois minces, assemblages et charges dynamiques ne sont pas pris en compte. Ne remplace ni une note de calcul ni la vérification par un professionnel qualifié ; l'utilisateur reste seul responsable de l'usage des résultats. <a href="https://nord-prototypage.fr/conditions-generales-de-vente/" target="_top" rel="noopener">Voir nos conditions générales de vente</a>.</div>
 
   <!-- 1. Conditions aux limites -->
+<div class="colonnes">
+<div class="saisie">
   <div class="card">
     <div class="card-title">Conditions aux limites</div>
     <div class="choice-group" id="appui-group">
@@ -160,7 +163,7 @@
         <svg width="48" height="60" viewBox="0 0 48 60">
           <rect x="8" y="48" width="32" height="8" rx="2" fill="currentColor"></rect>
           <line x1="24" y1="8" x2="24" y2="48" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
-          <path d="M24 8 Q32 20 24 32 Q16 44 24 48" fill="none" stroke="#1a3faa" stroke-width="1.5" stroke-dasharray="3,2"></path>
+          <path d="M24 8 Q32 20 24 32 Q16 44 24 48" fill="none" stroke="#003d92" stroke-width="1.5" stroke-dasharray="3,2"></path>
           <line x1="16" y1="4" x2="32" y2="4" stroke="currentColor" stroke-width="1.5"></line>
           <line x1="24" y1="4" x2="24" y2="8" stroke="currentColor" stroke-width="1.5"></line>
         </svg>
@@ -290,7 +293,9 @@
 
   <button class="btn-calc" onclick="calculate()">Calculer la résistance au flambement →</button>
 
+</div>
   <div class="results" id="results">
+<div class="res-droite">
     <div id="alert-zone"></div>
     <div class="stats-grid" id="stats-grid"></div>
 
@@ -313,17 +318,22 @@
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-title">Comparatif des 4 conditions aux limites</div>
-      <table class="k-table" id="k-table"></table>
-    </div>
+    
 
     <div class="card">
       <div class="card-title">Détail du calcul</div>
       <table class="formula-table" id="formula-table"></table>
       <p class="note">Méthode : NF EN 1993-1-1 (Eurocode 3) § 6.3.1 — χ = 1 / (Φ + √(Φ² − λ̄²)), Φ = 0,5·[1 + α(λ̄ − 0,2) + λ̄²], λ̄ = √(A·fy / Ncr), facteurs d'imperfection α = 0,21 (courbe a), 0,34 (b), 0,49 (c) ; Nb,Rd = χ·A·fy / γM1 avec γM1 = 1,0 (valeur de l'annexe nationale française). Pour λ̄ ≤ 0,2, le flambement peut être négligé (χ = 1). La charge critique d'Euler Ncr est donnée pour information : elle ne tient compte ni des imperfections ni de la plasticité et surestime la résistance réelle.</p>
     </div>
+</div>
+<div class="res-gauche">
+<div class="card">
+      <div class="card-title">Comparatif des 4 conditions aux limites</div>
+      <table class="k-table" id="k-table"></table>
+    </div>
+</div>
   </div>
+</div>
 
 </div>
 
@@ -524,11 +534,11 @@ function calculate() {
 
   drawSchema(currentK, G.lam);
   $('results').classList.add('visible');
-  $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (window.npPret && innerWidth < 860) $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function drawSchema(K, lam) {
-  const svg = $('schema-svg'), ac = '#1a3faa', H = 200, cx = 70, top = 25, bot = 175, colH = bot - top, amp = 18;
+  const svg = $('schema-svg'), ac = '#003d92', H = 200, cx = 70, top = 25, bot = 175, colH = bot - top, amp = 18;
   let col = '<line x1="' + cx + '" y1="' + top + '" x2="' + cx + '" y2="' + bot + '" stroke="#ccc" stroke-width="1.5" stroke-dasharray="4,3"/>';
   const pts = [];
   for (let i = 0; i <= 40; i++) {
@@ -548,7 +558,7 @@ function drawSchema(K, lam) {
   const ld = '<line x1="' + cx + '" y1="' + (top - 18) + '" x2="' + cx + '" y2="' + (top - 4) + '" stroke="' + ac + '" stroke-width="2"/><polygon points="' + cx + ',' + top + ' ' + (cx - 4) + ',' + (top - 8) + ' ' + (cx + 4) + ',' + (top - 8) + '" fill="' + ac + '"/><text x="' + cx + '" y="' + (top - 21) + '" text-anchor="middle" font-size="10" fill="' + ac + '" font-weight="600">N</text>';
   const xa = cx + 38;
   const an = '<line x1="' + xa + '" y1="' + top + '" x2="' + xa + '" y2="' + bot + '" stroke="#bbb"/><line x1="' + (xa - 4) + '" y1="' + top + '" x2="' + (xa + 4) + '" y2="' + top + '" stroke="#bbb"/><line x1="' + (xa - 4) + '" y1="' + bot + '" x2="' + (xa + 4) + '" y2="' + bot + '" stroke="#bbb"/><text x="' + (xa + 6) + '" y="' + ((top + bot) / 2 + 4) + '" font-size="9" fill="#999">L</text>' +
-    '<text x="' + cx + '" y="' + (H - 2) + '" text-anchor="middle" font-size="9" fill="#6b6760">K = ' + String(K).replace('.', ',') + ' · λ = ' + lam.toFixed(0) + '</text>';
+    '<text x="' + cx + '" y="' + (H - 2) + '" text-anchor="middle" font-size="9" fill="#4A5568">K = ' + String(K).replace('.', ',') + ' · λ = ' + lam.toFixed(0) + '</text>';
   svg.innerHTML = sup + col + ld + an;
 }
 function rotule(cx, y, top) {
@@ -566,6 +576,7 @@ document.querySelectorAll('.field').forEach(f => { const l = f.querySelector('la
 document.addEventListener('input', e => { const id = e.target.id; if (id === 'ipe_ref') applyRef(); else if (IPE_FIELDS.includes(id)) $('ipe_ref').value = ''; });
 initProfiles();
 onMateriau();
+calculate();
 </script>
 
 <footer>
@@ -585,6 +596,7 @@ if (window.ResizeObserver) {
   setInterval(sendHeight, 1000);
 }
 window.addEventListener('load', sendHeight);
+window.addEventListener('load', () => setTimeout(() => { window.npPret = true; }, 300)); // pas de défilement automatique au chargement
 sendHeight();
 </script>
 <script>
