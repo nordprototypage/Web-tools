@@ -35,10 +35,30 @@ footer { margin-top: 1rem; }
   .colonnes .sv { font-size: 1.35rem; }
   .colonnes .choice-btn { min-width: 60px; padding: 8px 4px; }
   /* Bloc de résultats secondaire replacé sous la saisie pour équilibrer les colonnes */
-  .colonnes:has(.res-gauche) { grid-template-rows: auto 1fr; row-gap: 0; }
+  .colonnes:has(.res-gauche) { grid-template-rows: auto 1fr auto; row-gap: 0; }
   .colonnes .results.visible:has(.res-gauche) { display: contents; }
   .colonnes .res-droite { grid-column: 2; grid-row: 1 / span 2; }
   .colonnes .res-gauche { grid-column: 1; grid-row: 2; }
+  .colonnes .res-gauche ~ .zone-pdf { grid-column: 1 / -1; grid-row: 3; }
 }
 @media (max-width: 640px) { body { padding: 1rem .75rem; } .card { padding: 1rem .9rem; } td, th { padding-left: 6px !important; padding-right: 6px !important; } }
-@media print { body { box-shadow: none; padding: 0; } }
+
+/* Export PDF (export-pdf.js) */
+.pdf-seul { display: none; }
+.btn-export { width: 100%; padding: 12px; font: 600 .95rem system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--surface); color: var(--accent); border: 1px solid var(--accent); border-radius: 10px; cursor: pointer; margin-top: 1rem; }
+.btn-export:hover { background: var(--accent-light); }
+
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { box-shadow: none; padding: 0; background: #fff; }
+  .saisie, .zone-pdf, .btn-calc, .tooltip, .app > .grid2, .app > .card:not(.pdf-seul) { display: none !important; }
+  .pdf-seul { display: block; }
+  div.pdf-seul:not(.card) { font-size: .8rem; color: var(--text2); margin-bottom: .8rem; }
+  .pdf-seul dl { columns: 2; column-gap: 1.5rem; font-size: .78rem; }
+  .pdf-seul dl div { display: flex; justify-content: space-between; gap: .8rem; padding: 3px 0; border-bottom: 1px solid var(--border); break-inside: avoid; }
+  .pdf-seul dt { color: var(--text2); }
+  .pdf-seul dd { font-weight: 600; text-align: right; }
+  .card, .schema-card, .stat-card, .alert, .bar-row, tr { break-inside: avoid; }
+  .card { overflow: visible; }
+  td, th { padding-top: 4px !important; padding-bottom: 4px !important; }
+}
