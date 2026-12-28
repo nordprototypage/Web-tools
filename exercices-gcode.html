@@ -264,6 +264,7 @@ const AIDE = {
   'F100': ['F100', 'vitesse de perçage (mm/min)'],
   'M3 S1200': ['M3 S1200', 'démarre la broche à 1200 tr/min'],
   'M5': ['M5', 'arrête la broche'],
+  'M30': ['M30', 'fin du programme, à mettre en dernière ligne (conseillé)'],
   'M3 S1000L': ['M3 S1000', 'allume le laser, S règle la puissance'],
   'M5L': ['M5', 'éteint le laser'],
   'G41 D1': ['G41 D1', 'décale l\'outil à gauche de la trajectoire (rayon lu dans le correcteur D1)'],
@@ -322,8 +323,8 @@ const EXOS = [
   note: 'En absolu (G90), c\'est aussi accepté : on écrit alors les coordonnées de chaque point. Pour un quart de cercle, R fonctionne aussi à la place de I et J.',
   juge(p, v) { exige(p, 'G0', 'G1'); contour(p.usinage, { x: v.r, y: 0 }, this.pts(v)); } },
 
-{ groupe: 'Contours', nom: 'Carré et cercle', titre: 'Découpe laser : carré (G91) et cercle (G90)', ex: 'G90\nG0 X… Y…\nM3 S1000\nG91\nG1 …\n…\nM5',
-  aide: ['G90', 'G91', 'G0 X Y', 'M3 S1000L', 'G1 X Y', 'G2 X Y I J', 'I J', 'F300', 'M5L'], astuce: 'Pense à repasser en G90 après le carré.',
+{ groupe: 'Contours', nom: 'Carré et cercle', titre: 'Découpe laser : carré (G91) et cercle (G90)', ex: 'G90\nG0 X… Y…\nM3 S1000\nG91\nG1 …\n…\nM5\nM30',
+  aide: ['G90', 'G91', 'G0 X Y', 'M3 S1000L', 'G1 X Y', 'G2 X Y I J', 'I J', 'F300', 'M5L', 'M30'], astuce: 'Pense à repasser en G90 après le carré.',
   tire: () => { const c = alea(50, 80, 2), x = alea(c / 2 + 20, 90), y = alea(c / 2 + 10, 65); return { c, x, y, r: alea(12, Math.floor(c * .4)) }; },
   txt: v => ['Découpe le carré en relatif, puis le cercle en absolu et en sens horaire (G2). Le laser doit être éteint pendant les déplacements G0. Avance : F300.', { 'Centre commun': pt(v.x, v.y), 'Côté du carré': v.c + ' mm', 'Rayon du cercle': v.r + ' mm', 'Départ carré': 'coin bas-gauche', 'Départ cercle': 'à droite' }],
   dess: v => dessine([[0, 0], [v.x + v.c / 2, v.y + v.c / 2]], o => { const a = v.x - v.c / 2, b = v.y - v.c / 2; return o.poly([[a, b], [a + v.c, b], [a + v.c, b + v.c], [a, b + v.c]]) + o.c(v.x, v.y, v.r, 'fill="#fff" stroke="#003d92" stroke-width="2"') + o.p(v.x, v.y) + o.p(a, b, VERT) + o.p(v.x + v.r, v.y, VERT) + o.t(a, b, '1', -14, 14, 'middle', VERT) + o.t(v.x + v.r, v.y, '2', 8, 4, 'start', VERT) + cote(o, [a, b], [a + v.c, b], v.c, 1) + o.t(v.x, v.y, 'R' + v.r, 0, -9, 'middle'); }),
@@ -341,13 +342,13 @@ const EXOS = [
     if (us.slice(k).some(m => m.rel)) faux('le cercle est demandé en absolu (G90).', us[k]);
     if (p.broche) faux('il manque M5 à la fin : le laser reste allumé.'); } },
 
-{ groupe: 'Contours', nom: 'Compensation d\'outil', titre: 'Compensation d\'outil (G41, G2)', ex: 'G90\nG0 X… Y…\nM3 S1200\nG41 D1\nG1 X… Y… F300\nG2 …\nG40\nG1 …\nM5',
-  aide: ['G90', 'G0 X Y', 'M3 S1200', 'G41 D1', 'G1 X Y', 'G2 X Y I J', 'I J', 'F300', 'G40', 'M5'], astuce: 'La machine ajoute elle-même le rayon de l\'outil : programme les cotes de la pièce. G42 décalerait l\'outil à droite.',
+{ groupe: 'Contours', nom: 'Compensation d\'outil', titre: 'Compensation d\'outil (G41, G2)', ex: 'G90\nG0 X… Y…\nM3 S1200\nG41 D1\nG1 X… Y… F300\nG2 …\nG40\nG1 …\nM5\nM30',
+  aide: ['G90', 'G0 X Y', 'M3 S1200', 'G41 D1', 'G1 X Y', 'G2 X Y I J', 'I J', 'F300', 'G40', 'M5', 'M30'], astuce: 'La machine ajoute elle-même le rayon de l\'outil : programme les cotes de la pièce. G42 décalerait l\'outil à droite.',
   tire: () => { const r = alea(20, 35); return { r, d: alea(4, 10, 2), x: alea(r + 20, 75), y: alea(r + 15, 60) }; },
   dep: () => ({ z: 0 }),
   txt: v => ['Usine l\'extérieur du disque en sens horaire (G2). Active la compensation, rejoins le bord en G1, fais le tour, annule la compensation, puis dégage l\'outil. On ne s\'occupe pas de Z ici.', { 'Centre': pt(v.x, v.y), 'Rayon de la pièce': v.r + ' mm', 'Outil': 'Ø' + v.d + ' mm, correcteur D1', 'Approche': pt(v.x + v.r + 20, v.y) }],
   dess: v => dessine([[0, 0], [v.x + v.r + 22, v.y + v.r + v.d]], o => o.c(v.x, v.y, v.r + v.d / 2, 'fill="none" stroke="#1a7a4a" stroke-width="1.5" stroke-dasharray="5 4"') + o.c(v.x, v.y, v.r) + o.l([v.x + v.r + 20, v.y], [v.x + v.r, v.y]) + o.c(v.x + v.r + 20, v.y, v.d / 2, 'fill="#cfe9da" stroke="#1a7a4a"') + o.p(v.x, v.y) + o.t(v.x, v.y, 'Centre', 0, 20, 'middle') + o.t(v.x, v.y, 'R' + v.r, 0, -10, 'middle') + o.t(v.x + v.r + 20, v.y, 'Approche', 0, -v.d / 2 * o.e - 8, 'middle', VERT) + o.t(v.x, v.y - v.r, 'centre de l\'outil', v.r * o.e * .75 + 8, 4, 'start', VERT)),
-  sol: v => `G90\nG0 ${pt(v.x + v.r + 20, v.y)}\nM3 S1200\nG41 D1\nG1 ${pt(v.x + v.r, v.y)} F300\nG2 ${pt(v.x + v.r, v.y)} I-${v.r} J0\nG40\nG1 ${pt(v.x + v.r + 20, v.y)}\nM5`,
+  sol: v => `G90\nG0 ${pt(v.x + v.r + 20, v.y)}\nM3 S1200\nG41 D1\nG1 ${pt(v.x + v.r, v.y)} F300\nG2 ${pt(v.x + v.r, v.y)} I-${v.r} J0\nG40\nG1 ${pt(v.x + v.r + 20, v.y)}\nM5\nM30`,
   note: 'En tournant dans le sens horaire autour de la pièce, l\'extérieur est à gauche : c\'est donc G41. La compensation s\'active toujours sur un déplacement droit.',
   juge: (p, v) => {
     exige(p, 'G90', 'G0', 'G2'); const us = p.usinage, k = us.findIndex(m => m.g !== 1), arcs = us.filter(m => m.g !== 1), a = arcs[0], ent = us[k - 1];
@@ -362,24 +363,24 @@ const EXOS = [
     const s = us.slice(k + arcs.length); if (!s.length || s.some(m => m.g !== 1 || m.comp || Math.hypot(m.x - v.x, m.y - v.y) < v.r + v.d / 2)) faux('après G40, dégage l\'outil vers l\'extérieur avec un G1.', s[0]);
   } },
 
-{ groupe: 'Perçage', nom: 'Perçage simple', titre: 'Perçage simple (G81)', ex: 'G90\nG0 X… Y…\nM3 S1200\nG81 X… Y… Z… R… F100\nG80\nM5',
-  aide: ['G90', 'G0 X Y', 'M3 S1200', 'G81 X Y Z R', 'Z', 'R', 'F100', 'G80', 'M5'],
+{ groupe: 'Perçage', nom: 'Perçage simple', titre: 'Perçage simple (G81)', ex: 'G90\nG0 X… Y…\nM3 S1200\nG81 X… Y… Z… R… F100\nG80\nM5\nM30',
+  aide: ['G90', 'G0 X Y', 'M3 S1200', 'G81 X Y Z R', 'Z', 'R', 'F100', 'G80', 'M5', 'M30'],
   tire: () => ({ x: alea(30, 140), y: alea(20, 90), z: alea(5, 20), r: alea(2, 5) }),
   txt: v => ['Perce le trou avec un cycle G81. Le dessus de la pièce est à Z0 et l\'outil part de Z20. Broche : S1200. Avance : F100.', { 'Position': pt(v.x, v.y), 'Fond du trou': 'Z-' + v.z, 'Plan d\'approche': 'R' + v.r }],
   dess: v => dessine([[0, 0], [150, 100]], o => o.poly([[0, 0], [150, 0], [150, 100], [0, 100]]) + trou(o, v.x, v.y)),
-  sol: v => `G90\nG0 ${pt(v.x, v.y)}\nM3 S1200\nG81 ${pt(v.x, v.y)} Z-${v.z} R${v.r} F100\nG80\nM5`, note: 'Z est négatif : le fond du trou est sous la surface de la pièce.',
+  sol: v => `G90\nG0 ${pt(v.x, v.y)}\nM3 S1200\nG81 ${pt(v.x, v.y)} Z-${v.z} R${v.r} F100\nG80\nM5\nM30`, note: 'Z est négatif : le fond du trou est sous la surface de la pièce.',
   juge: (p, v) => trous(p, [[v.x, v.y]], v) },
 
-{ groupe: 'Perçage', nom: 'Série de perçages', titre: 'Série de perçages (un seul G81)', ex: 'G90\nG0 X… Y…\nM3 S1200\nG81 X… Y… Z… R… F100\nX… Y…\n…\nG80\nM5',
-  aide: ['G90', 'G0 X Y', 'M3 S1200', 'G81 X Y Z R', 'Z', 'R', 'X Y', 'F100', 'G80', 'M5'],
+{ groupe: 'Perçage', nom: 'Série de perçages', titre: 'Série de perçages (un seul G81)', ex: 'G90\nG0 X… Y…\nM3 S1200\nG81 X… Y… Z… R… F100\nX… Y…\n…\nG80\nM5\nM30',
+  aide: ['G90', 'G0 X Y', 'M3 S1200', 'G81 X Y Z R', 'Z', 'R', 'X Y', 'F100', 'G80', 'M5', 'M30'],
   tire: () => { const p = alea(20, 35, 5); return { x: alea(20, 40, 5), y: alea(30, 80, 10), p, z: alea(5, 20), r: alea(2, 5) }; },
   txt: v => ['Perce les 4 trous avec un seul G81. Le dessus de la pièce est à Z0 et l\'outil part de Z20. Broche : S1200. Avance : F100.', { 'Trous en X': [0, 1, 2, 3].map(i => v.x + i * v.p).join(' · '), 'Trous en Y': v.y, 'Fond des trous': 'Z-' + v.z, 'Plan d\'approche': 'R' + v.r }],
   dess: v => dessine([[0, 0], [165, 100]], o => o.poly([[0, 0], [165, 0], [165, 100], [0, 100]]) + [0, 1, 2, 3].map(i => trou(o, v.x + i * v.p, v.y, 'X' + (v.x + i * v.p))).join('') + o.t(165, v.y, 'Y' + v.y, 8, 4)),
-  sol: v => `G90\nG0 ${pt(v.x, v.y)}\nM3 S1200\nG81 ${pt(v.x, v.y)} Z-${v.z} R${v.r} F100\n` + [1, 2, 3].map(i => 'X' + (v.x + i * v.p)).join('\n') + '\nG80\nM5', note: 'Y ne change pas : inutile de le répéter. L\'écrire à chaque ligne est correct aussi.',
+  sol: v => `G90\nG0 ${pt(v.x, v.y)}\nM3 S1200\nG81 ${pt(v.x, v.y)} Z-${v.z} R${v.r} F100\n` + [1, 2, 3].map(i => 'X' + (v.x + i * v.p)).join('\n') + '\nG80\nM5\nM30', note: 'Y ne change pas : inutile de le répéter. L\'écrire à chaque ligne est correct aussi.',
   juge: (p, v) => { trous(p, [0, 1, 2, 3].map(i => [v.x + i * v.p, v.y]), v); if (p.codes.filter(c => c === 'G81').length > 1) faux('les trous sont bons, mais un seul G81 suffit pour toute la série.'); } },
 
-{ groupe: 'Usinage en Z', nom: 'Poche en zigzag', titre: 'Poche rectangulaire en zigzag', ex: 'G90\nG0 X0 Y0\nM3 S1200\nG1 Z… F300\nG1 X… Y…\n…\nG0 Z20\nM5',
-  aide: ['G90', 'G0 X Y Z', 'M3 S1200', 'G1 Z', 'G1 X Y', 'F300', 'M5'], astuce: 'Le contour final enlève la matière restée sur les bords.',
+{ groupe: 'Usinage en Z', nom: 'Poche en zigzag', titre: 'Poche rectangulaire en zigzag', ex: 'G90\nG0 X0 Y0\nM3 S1200\nG1 Z… F300\nG1 X… Y…\n…\nG0 Z20\nM5\nM30',
+  aide: ['G90', 'G0 X Y Z', 'M3 S1200', 'G1 Z', 'G1 X Y', 'F300', 'M5', 'M30'], astuce: 'Le contour final enlève la matière restée sur les bords.',
   tire: () => ({ L: alea(60, 100, 10), H: alea(30, 50, 10), z: alea(2, 5) }),
   txt: v => ['Descends en G1, balaye la poche en zigzag en commençant le long de l\'axe X, fais le contour de finition, puis remonte. Les cotes données sont celles de la trajectoire du centre de l\'outil. L\'outil part de Z20. Broche : S1200. Avance : F300.', { 'Départ': 'X0 Y0', 'Largeur': v.L + ' mm', 'Hauteur': v.H + ' mm', 'Pas entre lignes': '10 mm', 'Fond': 'Z-' + v.z }],
   dess: v => dessine([[0, 0], [v.L, v.H]], o => { const q = lignes(v); return o.poly([[0, 0], [v.L, 0], [v.L, v.H], [0, v.H]]) + `<polyline points="${[[0, 0], ...q].map(a => o.X(a[0]) + ',' + o.Y(a[1])).join(' ')}" fill="none" stroke="#1a7a4a" stroke-width="1.5" stroke-dasharray="5 4"/>` + o.p(0, 0, VERT) + o.t(0, 0, 'Départ', 40, 18, 'start', VERT) + o.t(v.L, 0, v.L, 0, 20, 'middle') + o.t(v.L, v.H / 2, v.H); }),
@@ -397,8 +398,8 @@ const EXOS = [
     if (us.length > q.length + 4) faux('il y a un déplacement en trop après le contour.', us[q.length + 4]);
     if (p.z <= 0) faux('remonte l\'outil au-dessus de la pièce à la fin (G0 Z20).'); if (p.broche) faux('il manque M5 à la fin.'); } },
 
-{ groupe: 'Usinage en Z', nom: 'Descente hélicoïdale', titre: 'Descente hélicoïdale (G3 avec Z)', ex: 'G90\nG0 X… Y…\nM3 S1200\nG1 Z0 F300\nG3 X… Y… I… J0 Z…\n…\nG0 Z20\nM5',
-  aide: ['G90', 'G0 X Y Z', 'M3 S1200', 'G1 Z', 'G3 X Y I J Z', 'I J', 'F300', 'M5'], astuce: 'L\'hélice entre dans la matière en douceur, sans plonger tout droit.',
+{ groupe: 'Usinage en Z', nom: 'Descente hélicoïdale', titre: 'Descente hélicoïdale (G3 avec Z)', ex: 'G90\nG0 X… Y…\nM3 S1200\nG1 Z0 F300\nG3 X… Y… I… J0 Z…\n…\nG0 Z20\nM5\nM30',
+  aide: ['G90', 'G0 X Y Z', 'M3 S1200', 'G1 Z', 'G3 X Y I J Z', 'I J', 'F300', 'M5', 'M30'], astuce: 'L\'hélice entre dans la matière en douceur, sans plonger tout droit.',
   tire: () => { const r = alea(15, 30, 5); return { r, x: alea(r + 20, 90), y: alea(r + 15, 60), n: alea(2, 4) }; },
   txt: v => ['Pose l\'outil à la surface (Z0), puis descends en hélice jusqu\'au fond et remonte. L\'outil part de Z20. Broche : S1200. Avance : F300.', { 'Centre': pt(v.x, v.y), 'Rayon de trajectoire': v.r + ' mm', 'Départ': 'à droite, ' + pt(v.x + v.r, v.y), 'Fond': 'Z-' + 2 * v.n, 'Descente par tour': '2 mm maximum' }],
   dess: v => dessine([[0, 0], [v.x + v.r, v.y + v.r]], o => o.c(v.x, v.y, v.r) + o.l([v.x, v.y], [v.x + v.r, v.y]) + o.p(v.x, v.y) + o.p(v.x + v.r, v.y, VERT) + o.t(v.x, v.y, 'Centre', 0, 20, 'middle') + o.t(v.x + v.r / 2, v.y, 'R' + v.r, 0, -7, 'middle') + o.t(v.x + v.r, v.y, 'Départ', 8, 4, 'start', VERT)),
