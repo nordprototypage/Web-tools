@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exercices G-code interactifs</title>
+<meta name="robots" content="noindex">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --surface: #fff; --green: #1a7a4a; --green-light: #e3f5ec; --red: #b03030; --red-light: #faeaea; --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+.app { margin: 0 auto; }
+header { display: flex; }
+.header-icon { background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; font: 700 .8rem var(--mono); }
+.h1 { font-weight: 600; line-height: 1.2; }
+.subtitle { font-size: .875rem; color: var(--text2); }
+.card { background: var(--surface); border: 1px solid var(--border); }
+.card-title { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text2); }
+
+.page { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 1rem; align-items: start; }
+.menu { padding: .6rem; }
+.menu h3 { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--text3); padding: .7rem .6rem .3rem; }
+.menu h3:first-child { padding-top: .3rem; }
+.menu button { width: 100%; display: flex; gap: .55rem; align-items: center; padding: .42rem .6rem; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: .85rem; line-height: 1.3; text-align: left; cursor: pointer; }
+.menu button:hover { background: var(--surface2); }
+.menu button[aria-current] { background: var(--accent); color: #fff; font-weight: 600; }
+.puce { flex: 0 0 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border2); display: grid; place-items: center; font-size: .72rem; font-weight: 600; background: #fff; color: var(--text2); }
+.fait .puce { background: var(--green); border-color: var(--green); color: #fff; }
+.score { font-size: .78rem; color: var(--text2); padding: .7rem .6rem .3rem; margin-top: .5rem; border-top: 1px solid var(--border); }
+.choix { display: none; }
+
+.exo { padding: 1.25rem 1.35rem; margin: 0; }
+.exo h2 { font-size: 1.2rem; line-height: 1.3; margin-bottom: .8rem; }
+.deux { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+.consigne { font-size: .92rem; }
+.consigne p { margin-bottom: .6rem; }
+.donnees { display: grid; grid-template-columns: auto 1fr; gap: .15rem 1rem; margin: .2rem 0 .8rem; font-size: .9rem; }
+.donnees dt { color: var(--text2); } .donnees dd { font-family: var(--mono); font-weight: 600; }
+.rappel { font-size: .88rem; background: var(--accent-light); border-left: 4px solid var(--accent); border-radius: 8px; padding: .75rem 1rem; }
+.rappel h3 { font-size: .92rem; margin-bottom: .35rem; }
+.rappel ul { padding-left: 1.1rem; } .rappel li { margin: .18rem 0; }
+.rappel b { font-family: var(--mono); color: var(--accent); white-space: nowrap; }
+.rappel p { margin-top: .45rem; }
+textarea { width: 100%; min-height: 190px; padding: 10px 12px; border: 1px solid var(--border2); border-radius: 8px; font: .95rem/1.55 var(--mono); color: var(--text); background: #fff; resize: vertical; display: block; }
+label.code { display: block; margin-top: .9rem; font-size: .8rem; font-weight: 600; color: var(--text2); margin-bottom: 5px; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
+.actions button { padding: 11px 18px; border-radius: 9px; font: 600 .92rem system-ui, sans-serif; cursor: pointer; border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+.actions button:hover { background: var(--accent-dark); }
+.actions .sec { background: #fff; color: var(--accent); } .actions .sec:hover { background: var(--accent-light); }
+.dessin { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; width: 100%; height: auto; display: block; }
+.dessin text { font: 12px system-ui, sans-serif; fill: var(--text2); }
+.verdict { margin-top: 1rem; padding: .7rem .95rem; border-radius: 10px; font-size: .92rem; border: 1px solid; }
+.verdict.ok { background: var(--green-light); border-color: #90d0aa; color: #125c37; }
+.verdict.ko { background: var(--red-light); border-color: #e0a0a0; color: #8f2424; }
+.corr { margin-top: .8rem; }
+.corr pre { font: .88rem/1.55 var(--mono); background: var(--surface2); border-radius: 8px; padding: .8rem 1rem; overflow-x: auto; margin-top: .35rem; }
+.corr p { font-size: .85rem; color: var(--text2); margin-top: .5rem; }
+.suivant { margin-top: .9rem; }
+footer { text-align: center; font-size: .8rem; color: var(--text2); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+@media (max-width: 859px) { .deux { grid-template-columns: 1fr; } }
+@media (max-width: 700px) {
+  .page { grid-template-columns: 1fr; } .menu { display: none; } .choix { display: block; }
+  .choix select { width: 100%; padding: 11px 12px; border: 1px solid var(--border2); border-radius: 9px; background: #fff; color: var(--text); font: 600 1rem system-ui, sans-serif; }
+  textarea { font-size: 16px; }
+}
+</style>
+<link rel="stylesheet" href="style-outils.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="header-icon" aria-hidden="true">G01</div>
+    <div>
+      <div class="h1">Exercices G-code</div>
+      <p class="subtitle">11 exercices corrigés, du premier déplacement à la descente hélicoïdale</p>
+    </div>
+  </header>
+  <div class="page">
+    <nav class="card menu" id="menu" aria-label="Liste des exercices"></nav>
+    <div class="choix"><select id="choix" aria-label="Choisir un exercice"></select></div>
+    <main class="card exo">
+      <h2 id="titre"></h2>
+      <div class="deux">
+        <div>
+          <div class="consigne" id="consigne"></div>
+          <dl class="donnees" id="donnees"></dl>
+          <div class="rappel" id="rappel"></div>
+        </div>
+        <svg class="dessin" id="dessin" viewBox="0 0 440 300" role="img" aria-label="Schéma de l'exercice"></svg>
+      </div>
+      <label class="code" for="prog">Ton programme</label>
+      <textarea id="prog" spellcheck="false" autocomplete="off" autocapitalize="characters"></textarea>
+      <div class="actions">
+        <button type="button" id="verifier">Vérifier</button>
+        <button type="button" id="nouveau" class="sec">Nouvelles valeurs</button>
+      </div>
+      <div id="reponse" aria-live="polite" hidden>
+        <div class="verdict" id="verdict"></div>
+        <div class="corr"><div class="card-title">Correction</div><pre id="solution"></pre><p id="note"></p></div>
+        <div class="actions suivant"><button type="button" id="suivant" class="sec">Exercice suivant →</button></div>
+      </div>
+    </main>
+  </div>
+</div>
+<footer>Exercices pédagogiques : la syntaxe varie selon les commandes numériques. Vérifiez toujours un programme avant de l'exécuter sur une machine.</footer>
+
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const alea = (a, b, pas = 1) => a + pas * Math.floor(Math.random() * ((b - a) / pas + 1));
+const eq = (a, b) => Math.abs(a - b) < 0.011;
+const pt = (x, y) => 'X' + x + ' Y' + y;
+
+/* ── Lecture du programme : suit la position et les modes, comme une commande numérique ───────── */
+class Erreur extends Error { constructor(ligne, msg) { super(msg); this.ligne = ligne; } }
+
+function lire(texte, dep) {
+  let x = dep.x || 0, y = dep.y || 0, z = dep.z === undefined ? 20 : dep.z;
+  let g = null, rel = false, modeDit = false, comp = 0, D = null, broche = false, S = 0, F = 0, cyc = {}, fin = false;
+  const moves = [], codes = [];
+  texte.toUpperCase().split('\n').forEach((brut, k) => {
+    const n = k + 1, l = brut.replace(/\([^)]*\)/g, '').replace(/;.*/, '').replace(/%/g, '').trim();
+    if (!l || fin) return;
+    if (/\d,\d/.test(l)) throw new Erreur(n, 'en G-code, le séparateur décimal est le point, pas la virgule.');
+    const reste = l.replace(/[A-Z]\s*[+-]?(\d+\.?\d*|\.\d+)/g, '').trim();
+    if (reste) throw new Erreur(n, '« ' + reste + ' » n\'est pas compris.');
+    const w = {}, gs = [], ms = [];
+    for (const m of l.matchAll(/([A-Z])\s*([+-]?(?:\d+\.?\d*|\.\d+))/g)) {
+      const v = parseFloat(m[2]);
+      if (m[1] === 'G') gs.push(v); else if (m[1] === 'M') ms.push(v); else w[m[1]] = v;
+    }
+    if ('F' in w) F = w.F;
+    if ('S' in w) S = w.S;
+    if ('D' in w) D = w.D;
+    gs.forEach(c => {
+      codes.push('G' + c);
+      if ([0, 1, 2, 3].includes(c)) g = c;
+      else if (c === 81) { g = 81; cyc = { z0: z }; }
+      else if (c === 80) g = null;
+      else if (c === 90 || c === 91) { rel = c === 91; modeDit = true; }
+      else if (c === 40) comp = 0;
+      else if (c === 41 || c === 42) comp = c;
+      else if (![17, 21, 49, 54, 64, 94, 98, 99].includes(c)) throw new Erreur(n, 'G' + c + ' n\'est pas utilisé dans ces exercices.');
+    });
+    ms.forEach(c => { codes.push('M' + c); if (c === 3 || c === 4) broche = true; if (c === 5) broche = false; });
+    const bouge = 'X' in w || 'Y' in w || 'Z' in w, arc = (g === 2 || g === 3) && ('I' in w || 'J' in w || 'R' in w);
+    if (bouge || arc) {
+      if (g === null) throw new Erreur(n, 'il manque le type de déplacement (G0, G1…).');
+      if (!modeDit) throw new Erreur(n, 'indique d\'abord G90 (absolu) ou G91 (relatif).');
+      if (g !== 0 && !(F > 0)) throw new Erreur(n, 'il manque la vitesse d\'avance, par exemple F300.');
+      const m = { g, ligne: n, x0: x, y0: y, z0: z, rel, comp, D, broche, S };
+      if ('X' in w) x = rel ? x + w.X : w.X;
+      if ('Y' in w) y = rel ? y + w.Y : w.Y;
+      if (g === 81) {
+        if ('R' in w) cyc.r = rel ? cyc.z0 + w.R : w.R;
+        if ('Z' in w) cyc.z = rel ? cyc.r + w.Z : w.Z;
+        if (cyc.z === undefined || cyc.r === undefined) throw new Erreur(n, 'le cycle G81 a besoin de Z (profondeur) et de R (plan d\'approche).');
+        Object.assign(m, { x, y, z: cyc.z, r: cyc.r });
+      } else {
+        if ('Z' in w) z = rel ? z + w.Z : w.Z;
+        Object.assign(m, { x, y, z });
+      }
+      if (g === 2 || g === 3) {
+        const ferme = eq(x, m.x0) && eq(y, m.y0);
+        if ('I' in w || 'J' in w) { m.cx = m.x0 + (w.I || 0); m.cy = m.y0 + (w.J || 0); }
+        else if ('R' in w) {
+          if (ferme) throw new Erreur(n, 'un cercle complet ne peut pas se programmer avec R : utilise I et J.');
+          const dx = x - m.x0, dy = y - m.y0, d = Math.hypot(dx, dy), R = Math.abs(w.R);
+          if (d > 2 * R + 0.01) throw new Erreur(n, 'le rayon R est trop petit pour relier ces deux points.');
+          const h = Math.sqrt(Math.max(0, R * R - d * d / 4)) * (g === 3 ? 1 : -1) * (w.R < 0 ? -1 : 1);
+          m.cx = (x + m.x0) / 2 - h * dy / d; m.cy = (y + m.y0) / 2 + h * dx / d;
+        } else throw new Erreur(n, 'un arc a besoin de son centre (I et J) ou de son rayon (R).');
+        m.rayon = Math.hypot(m.x0 - m.cx, m.y0 - m.cy);
+        if (Math.abs(m.rayon - Math.hypot(x - m.cx, y - m.cy)) > 0.02) throw new Erreur(n, 'le point d\'arrivée n\'est pas sur l\'arc : vérifie I et J.');
+        m.tours = ferme ? ('P' in w ? w.P : 1) : 0;
+      }
+      moves.push(m);
+    }
+    if (ms.includes(2) || ms.includes(30)) fin = true;
+  });
+  return { moves, codes, a: c => codes.includes(c), x, y, z, comp, broche, usinage: moves.filter(m => m.g === 1 || m.g === 2 || m.g === 3) };
+}
+
+/* ── Aides de correction ─────────────────────────────────────────────────────────────────────── */
+const faux = (msg, m) => { throw new Erreur(m ? m.ligne : 0, msg); };
+const exige = (p, ...cs) => cs.forEach(c => { if (!p.a(c)) faux('il manque ' + c + '.'); });
+const seg = (x, y, arc) => ({ x, y, ...(arc && { cx: arc[0], cy: arc[1] }) });
+
+// Compare l'usinage à un contour fermé (départ imposé, sens libre)
+function contour(us, depart, pts) {
+  const inverse = pts.map((p, i) => ({ ...(i === pts.length - 1 ? depart : pts[pts.length - 2 - i]), cx: pts[pts.length - 1 - i].cx, cy: pts[pts.length - 1 - i].cy, inv: true }));
+  us = us.filter(m => m.g !== 1 || !eq(m.x, m.x0) || !eq(m.y, m.y0));
+  if (!us.length) faux('aucun usinage (G1) trouvé dans le programme.');
+  if (!eq(us[0].x0, depart.x) || !eq(us[0].y0, depart.y)) faux('l\'usinage ne commence pas au point de départ demandé : va d\'abord en ' + pt(depart.x, depart.y) + ' avec G0.', us[0]);
+  const sens = eq(us[0].x, inverse[0].x) && eq(us[0].y, inverse[0].y) ? inverse : pts;
+  sens.forEach((p, i) => {
+    const m = us[i];
+    if (!m) faux('le contour n\'est pas terminé : il manque le déplacement vers ' + pt(p.x, p.y) + '.');
+    if (!eq(m.x, p.x) || !eq(m.y, p.y)) faux('ce déplacement arrive en ' + pt(+m.x.toFixed(3), +m.y.toFixed(3)) + ', ce n\'est pas un point attendu du contour.', m);
+    if (p.cx === undefined ? m.g !== 1 : m.g === 1) faux(p.cx === undefined ? 'ce côté est droit : utilise G1.' : 'ici il faut un arc (G2 ou G3), pas une ligne droite.', m);
+    if (p.cx !== undefined && (!eq(m.cx, p.cx) || !eq(m.cy, p.cy) || m.g !== (p.inv ? 2 : 3))) faux('l\'arc n\'a pas le bon centre ou tourne dans le mauvais sens.', m);
+  });
+  if (us.length > sens.length) faux('il y a un déplacement en trop après la fin du contour.', us[sens.length]);
+}
+function cercle(us, cx, cy, r, g) {
+  if (!us.length) faux('aucun arc (G' + g + ') trouvé dans le programme.');
+  us.forEach(m => {
+    if (m.g === 1) faux('ce déplacement G1 usine en dehors du cercle : rejoins le point de départ avec G0.', m);
+    if (m.g !== g) faux('l\'exercice demande G' + g + '.', m);
+    if (!eq(m.cx, cx) || !eq(m.cy, cy)) faux('I et J ne tombent pas sur le centre du cercle.', m);
+    if (!eq(m.rayon, r)) faux('le rayon obtenu est de ' + +m.rayon.toFixed(2) + ' mm au lieu de ' + r + ' mm : vérifie le point de départ.', m);
+  });
+  const angle = us.reduce((s, m) => s + (m.tours ? 360 : (() => {
+    let a = (Math.atan2(m.y - m.cy, m.x - m.cx) - Math.atan2(m.y0 - m.cy, m.x0 - m.cx)) * 180 / Math.PI; if (g === 2) a = -a; return a <= 0 ? a + 360 : a; })()), 0);
+  if (Math.abs(angle - 360) > 0.5) faux('le cercle n\'est pas complet (ou il est parcouru plusieurs fois).', us[us.length - 1]);
+}
+function rapidesHautes(p) {
+  p.moves.forEach(m => { if (m.g === 0 && (m.z < -0.001 || (m.z0 < -0.001 && (!eq(m.x, m.x0) || !eq(m.y, m.y0))))) faux('déplacement rapide G0 dans la matière : l\'outil casserait.', m); });
+}
+const brocheOn = us => us.forEach(m => { if (!m.broche) faux('l\'outil usine alors que la broche est arrêtée : il manque M3 avant.', m); });
+
+/* ── Dessin ──────────────────────────────────────────────────────────────────────────────────── */
+// Repère en mm, Y vers le haut, cadré automatiquement
+function dessine(pts, corps) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x1 = Math.min(...xs), y1 = Math.min(...ys);
+  const e = Math.min(330 / (Math.max(...xs) - x1), 210 / (Math.max(...ys) - y1));
+  const X = x => +(50 + (x - x1) * e).toFixed(1), Y = y => +(255 - (y - y1) * e).toFixed(1);
+  const o = {
+    e, X, Y,
+    t: (x, y, s, dx = 8, dy = -8, a = 'start', c = '') => `<text x="${X(x) + dx}" y="${Y(y) + dy}" text-anchor="${a}" ${c && `style="fill:${c};font-weight:600"`}>${s}</text>`,
+    p: (x, y, c = '#003d92') => `<circle cx="${X(x)}" cy="${Y(y)}" r="4.5" fill="${c}"/>`,
+    l: (a, b, s = 'stroke="#718096" stroke-dasharray="4 4"') => `<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" ${s}/>`,
+    poly: (ps, s = PIECE) => `<polygon points="${ps.map(q => X(q[0]) + ',' + Y(q[1])).join(' ')}" ${s}/>`,
+    c: (x, y, r, s = PIECE) => `<circle cx="${X(x)}" cy="${Y(y)}" r="${+(r * e).toFixed(1)}" ${s}/>`,
+  };
+  const axes = `<g stroke="#4A5568" stroke-width="1.5" fill="none"><path d="M${X(0)} ${Y(0)}h32m-5 -4l5 4l-5 4M${X(0)} ${Y(0)}v-32m-4 5l4 -5l4 5"/></g><circle cx="${X(0)}" cy="${Y(0)}" r="3.5" fill="#4A5568"/>` +
+    o.t(0, 0, 'X', 36, 4) + o.t(0, 0, 'Y', -4, -37) + o.t(0, 0, 'X0 Y0', -8, 18, 'start');
+  $('dessin').innerHTML = corps(o) + axes;
+}
+const PIECE = 'fill="#E6EEF8" stroke="#003d92" stroke-width="2"', VERT = '#1a7a4a', ROUGE = '#b03030';
+const cote = (o, a, b, s, h) => h ? o.t((a[0] + b[0]) / 2, a[1], s, 0, 20, 'middle') : o.t(a[0], (a[1] + b[1]) / 2, s, 8, 4);
+
+// Aide : clé → [commande affichée, explication]
+const AIDE = {
+  'G90': ['G90', 'coordonnées absolues, mesurées depuis l\'origine'],
+  'G91': ['G91', 'coordonnées relatives, mesurées depuis la position actuelle'],
+  'G0 X Y': ['G0 X… Y…', 'déplacement rapide, sans usiner'],
+  'G0 X Y Z': ['G0 X… Y… Z…', 'déplacement rapide, hors de la matière'],
+  'G1 X Y': ['G1 X… Y…', 'usinage en ligne droite'],
+  'G1 Z': ['G1 Z…', 'descente lente de l\'outil'],
+  'G2 X Y I J': ['G2 X… Y… I… J…', 'arc dans le sens horaire'],
+  'G3 X Y I J': ['G3 X… Y… I… J…', 'arc dans le sens anti-horaire'],
+  'G3 X Y I J Z': ['G3 X… Y… I… J… Z…', 'tour anti-horaire en descendant jusqu\'à Z'],
+  'I J': ['I… J…', 'distance du départ de l\'arc à son centre, en X et en Y'],
+  'F300': ['F300', 'vitesse d\'avance (mm/min), à donner au premier usinage'],
+  'F100': ['F100', 'vitesse de perçage (mm/min)'],
+  'M3 S1200': ['M3 S1200', 'démarre la broche à 1200 tr/min'],
+  'M5': ['M5', 'arrête la broche'],
+  'M3 S1000L': ['M3 S1000', 'allume le laser, S règle la puissance'],
+  'M5L': ['M5', 'éteint le laser'],
+  'G41 D1': ['G41 D1', 'décale l\'outil à gauche de la trajectoire (rayon lu dans le correcteur D1)'],
+  'G40': ['G40', 'annule la compensation'],
+  'G81 X Y Z R': ['G81 X… Y… Z… R…', 'cycle de perçage complet'],
+  'Z': ['Z…', 'fond du trou (négatif)'],
+  'R': ['R…', 'hauteur où la descente rapide s\'arrête'],
+  'X Y': ['X… Y…', 'seuls sur une ligne : un trou de plus, avec les mêmes Z et R'],
+  'G80': ['G80', 'annule le cycle de perçage'],
+};
+
+/* ── Exercices : tirage → consigne, données, dessin, solution, contrôle ───────────────────────── */
+const EXOS = [
+{ groupe: 'Se déplacer', nom: 'Déplacement absolu', titre: 'Déplacement rapide absolu (G90, G0)', ex: 'G90\nG0 X… Y…',
+  aide: ['G90', 'G0 X Y'],
+  tire: () => ({ x: alea(20, 170), y: alea(20, 120) }),
+  txt: v => ['L\'outil est en X0 Y0. Amène-le au point rouge en un déplacement rapide.', { 'Point à atteindre': pt(v.x, v.y) }],
+  dess: v => dessine([[0, 0], [170, 120]], o => o.l([0, 0], [v.x, v.y]) + o.p(v.x, v.y, ROUGE) + o.t(v.x, v.y, pt(v.x, v.y), 0, -12, 'middle', ROUGE)),
+  sol: v => `G90\nG0 ${pt(v.x, v.y)}`, note: 'En absolu, on écrit directement la position à atteindre.',
+  juge: (p, v) => { exige(p, 'G90', 'G0'); if (p.usinage.length) faux('on demande un déplacement rapide, sans usinage.', p.usinage[0]); if (p.moves.some(m => m.rel)) faux('l\'exercice se fait en absolu (G90).'); arrive(p, v.x, v.y); } },
+
+{ groupe: 'Se déplacer', nom: 'Déplacement relatif', titre: 'Déplacement rapide relatif (G91, G0)', ex: 'G91\nG0 X… Y…',
+  aide: ['G91', 'G0 X Y'], astuce: 'Une valeur négative recule sur l\'axe.',
+  tire: () => { const nz = () => alea(1, 4) * 10 * (Math.random() < .5 ? -1 : 1), v = { x: alea(50, 120, 10), y: alea(50, 80, 10), dx: nz(), dy: nz() }; return v; },
+  dep: v => ({ x: v.x, y: v.y }),
+  txt: v => ['L\'outil est déjà au point de départ. Calcule le déplacement à faire pour rejoindre l\'arrivée.', { 'Départ': pt(v.x, v.y), 'Arrivée': pt(v.x + v.dx, v.y + v.dy) }],
+  dess: v => dessine([[0, 0], [160, 120]], o => { const h = v.dy > 0 ? 1 : -1; return o.l([v.x, v.y], [v.x + v.dx, v.y + v.dy]) + o.p(v.x, v.y) + o.p(v.x + v.dx, v.y + v.dy, ROUGE) + o.t(v.x, v.y, 'Départ ' + pt(v.x, v.y), 0, h > 0 ? 20 : -12, 'middle', '#003d92') + o.t(v.x + v.dx, v.y + v.dy, 'Arrivée ' + pt(v.x + v.dx, v.y + v.dy), 0, h > 0 ? -12 : 20, 'middle', ROUGE); }),
+  sol: v => `G91\nG0 ${pt(v.dx, v.dy)}`, note: 'Déplacement = arrivée − départ, sur chaque axe.',
+  juge: (p, v) => { exige(p, 'G91', 'G0'); if (p.usinage.length) faux('on demande un déplacement rapide, sans usinage.', p.usinage[0]); if (p.moves.some(m => !m.rel)) faux('l\'exercice se fait en relatif (G91).'); arrive(p, v.x + v.dx, v.y + v.dy); } },
+
+{ groupe: 'Contours', nom: 'Rectangle', titre: 'Usiner un rectangle (G0 puis G1)', ex: 'G90\nG0 X… Y…\nG1 X… Y… F300\n…',
+  aide: ['G90', 'G0 X Y', 'G1 X Y', 'F300'],
+  tire: () => ({ x: alea(30, 60), y: alea(20, 40), L: alea(60, 110), H: alea(40, 80) }),
+  txt: v => ['Rejoins le départ en rapide, puis usine le contour complet et reviens au départ. Avance : F300.', { 'Départ': pt(v.x, v.y), 'Largeur': v.L + ' mm', 'Hauteur': v.H + ' mm' }],
+  dess: v => dessine([[0, 0], [v.x + v.L, v.y + v.H]], o => o.l([0, 0], [v.x, v.y]) + o.poly([[v.x, v.y], [v.x + v.L, v.y], [v.x + v.L, v.y + v.H], [v.x, v.y + v.H]]) + o.p(v.x, v.y, VERT) + o.t(v.x, v.y, 'Départ', 8, -8, 'start', VERT) + cote(o, [v.x, v.y], [v.x + v.L, v.y], v.L, 1) + cote(o, [v.x + v.L, v.y], [v.x + v.L, v.y + v.H], v.H)),
+  pts: v => [seg(v.x + v.L, v.y), seg(v.x + v.L, v.y + v.H), seg(v.x, v.y + v.H), seg(v.x, v.y)],
+  sol(v) { return `G90\nG0 ${pt(v.x, v.y)}\n` + this.pts(v).map((p, i) => `G1 ${pt(p.x, p.y)}` + (i ? '' : ' F300')).join('\n'); },
+  note: 'Le contour peut aussi être parcouru dans l\'autre sens.',
+  juge(p, v) { exige(p, 'G90', 'G0', 'G1'); contour(p.usinage, v, this.pts(v)); } },
+
+{ groupe: 'Contours', nom: 'Cercle', titre: 'Usiner un cercle complet (G3)', ex: 'G90\nG0 X… Y…\nG3 X… Y… I… J… F300',
+  aide: ['G90', 'G0 X Y', 'G3 X Y I J', 'I J', 'F300'], astuce: 'G2 fait la même chose dans le sens horaire.',
+  tire: () => { const r = alea(20, 45); return { r, x: alea(r + 20, 110), y: alea(r + 15, 75) }; },
+  txt: v => ['Usine le cercle complet dans le sens anti-horaire. Départ conseillé : à droite du cercle. Avance : F300.', { 'Centre': pt(v.x, v.y), 'Rayon': v.r + ' mm' }],
+  dess: v => dessine([[0, 0], [v.x + v.r, v.y + v.r]], o => o.c(v.x, v.y, v.r) + o.l([v.x, v.y], [v.x + v.r, v.y]) + o.p(v.x, v.y) + o.p(v.x + v.r, v.y, VERT) + o.t(v.x, v.y, 'Centre', 0, 20, 'middle') + o.t(v.x + v.r / 2, v.y, 'R' + v.r, 0, -7, 'middle') + o.t(v.x + v.r, v.y, 'Départ', 8, 4, 'start', VERT)),
+  sol: v => `G90\nG0 ${pt(v.x + v.r, v.y)}\nG3 ${pt(v.x + v.r, v.y)} I-${v.r} J0 F300`, note: 'Départ à droite : le centre est à gauche, donc I est négatif et J vaut 0.',
+  juge: (p, v) => { exige(p, 'G90', 'G0', 'G3'); cercle(p.usinage, v.x, v.y, v.r, 3); } },
+
+{ groupe: 'Contours', nom: 'Rectangle à congés', titre: 'Rectangle avec congés (G1 et G3)', ex: 'G90\nG0 X… Y…\nG1 X… Y… F300\nG3 X… Y… I… J…\n…',
+  aide: ['G90', 'G0 X Y', 'G1 X Y', 'G3 X Y I J', 'I J', 'F300'], astuce: 'Alterne un côté droit (G1) et un quart de cercle (G3).',
+  tire: () => ({ L: alea(90, 150), H: alea(60, 90), r: alea(10, 20) }),
+  txt: v => ['Usine le contour complet. Le coin bas-gauche du rectangle est en X0 Y0. Avance : F300.', { 'Départ': pt(v.r, 0), 'Largeur': v.L + ' mm', 'Hauteur': v.H + ' mm', 'Rayon des congés': v.r + ' mm' }],
+  dess: v => dessine([[0, 0], [v.L, v.H]], o => { const { X, Y, e } = o, r = v.r * e; return `<rect x="${X(0)}" y="${Y(v.H)}" width="${v.L * e}" height="${v.H * e}" rx="${r}" ${PIECE}/>` + o.p(v.r, 0, VERT) + o.t(v.r, 0, 'Départ', 6, -9, 'start', VERT) + o.t(v.L / 2, 0, v.L, 20, 20, 'middle') + o.t(v.L, v.H / 2, v.H) + o.t(v.L - v.r, v.H - v.r, 'R' + v.r, -4, 6, 'end'); }),
+  pts: ({ L, H, r }) => [seg(L - r, 0), seg(L, r, [L - r, r]), seg(L, H - r), seg(L - r, H, [L - r, H - r]), seg(r, H), seg(0, H - r, [r, H - r]), seg(0, r), seg(r, 0, [r, r])],
+  sol: ({ L, H, r }) => `G90\nG0 X${r} Y0\nG1 X${L - r} Y0 F300\nG3 X${L} Y${r} I0 J${r}\nG1 X${L} Y${H - r}\nG3 X${L - r} Y${H} I-${r} J0\nG1 X${r} Y${H}\nG3 X0 Y${H - r} I0 J-${r}\nG1 X0 Y${r}\nG3 X${r} Y0 I${r} J0`,
+  note: 'Pour un quart de cercle, R fonctionne aussi à la place de I et J.',
+  juge(p, v) { exige(p, 'G90', 'G0', 'G1'); contour(p.usinage, { x: v.r, y: 0 }, this.pts(v)); } },
+
+{ groupe: 'Contours', nom: 'Carré et cercle', titre: 'Découpe laser : carré (G91) et cercle (G90)', ex: 'G90\nG0 X… Y…\nM3 S1000\nG91\nG1 …\n…\nM5',
+  aide: ['G90', 'G91', 'G0 X Y', 'M3 S1000L', 'G1 X Y', 'G2 X Y I J', 'I J', 'F300', 'M5L'], astuce: 'Pense à repasser en G90 après le carré.',
+  tire: () => { const c = alea(50, 80, 2), x = alea(c / 2 + 20, 90), y = alea(c / 2 + 10, 65); return { c, x, y, r: alea(12, Math.floor(c * .4)) }; },
+  txt: v => ['Découpe le carré en relatif, puis le cercle en absolu et en sens horaire (G2). Le laser doit être éteint pendant les déplacements G0. Avance : F300.', { 'Centre commun': pt(v.x, v.y), 'Côté du carré': v.c + ' mm', 'Rayon du cercle': v.r + ' mm', 'Départ carré': 'coin bas-gauche', 'Départ cercle': 'à droite' }],
+  dess: v => dessine([[0, 0], [v.x + v.c / 2, v.y + v.c / 2]], o => { const a = v.x - v.c / 2, b = v.y - v.c / 2; return o.poly([[a, b], [a + v.c, b], [a + v.c, b + v.c], [a, b + v.c]]) + o.c(v.x, v.y, v.r, 'fill="#fff" stroke="#003d92" stroke-width="2"') + o.p(v.x, v.y) + o.p(a, b, VERT) + o.p(v.x + v.r, v.y, VERT) + o.t(a, b, '1', -14, 14, 'middle', VERT) + o.t(v.x + v.r, v.y, '2', 8, 4, 'start', VERT) + cote(o, [a, b], [a + v.c, b], v.c, 1) + o.t(v.x, v.y, 'R' + v.r, 0, -9, 'middle'); }),
+  sol: v => { const a = v.x - v.c / 2, b = v.y - v.c / 2; return `G90\nG0 ${pt(a, b)}\nM3 S1000\nG91\nG1 X${v.c} Y0 F300\nG1 X0 Y${v.c}\nG1 X-${v.c} Y0\nG1 X0 Y-${v.c}\nM5\n\nG90\nG0 ${pt(v.x + v.r, v.y)}\nM3 S1000\nG2 ${pt(v.x + v.r, v.y)} I-${v.r} J0\nM5\nM30`; },
+  note: 'Oublier G90 après le carré est une erreur classique : le G0 suivant partirait au mauvais endroit.',
+  juge: (p, v) => {
+    exige(p, 'G90', 'G91', 'M3', 'M5'); const us = p.usinage, a = v.x - v.c / 2, b = v.y - v.c / 2, k = us.findIndex(m => m.g !== 1);
+    p.moves.forEach(m => { if (m.g === 0 && m.broche) faux('laser allumé pendant un déplacement rapide : il manque M5 avant.', m); });
+    us.forEach(m => { if (!m.broche) faux('laser éteint pendant la découpe : il manque M3 avant.', m); if (!(m.S > 0)) faux('indique la puissance avec S, par exemple M3 S1000.', m); });
+    if (k < 0) faux('il manque le cercle (G2).');
+    const ca = us.slice(0, k);
+    contour(ca, { x: a, y: b }, [seg(a + v.c, b), seg(a + v.c, b + v.c), seg(a, b + v.c), seg(a, b)]);
+    if (ca.some(m => !m.rel)) faux('le carré est demandé en relatif (G91).', ca.find(m => !m.rel));
+    cercle(us.slice(k), v.x, v.y, v.r, 2);
+    if (us.slice(k).some(m => m.rel)) faux('le cercle est demandé en absolu (G90).', us[k]);
+    if (p.broche) faux('il manque M5 à la fin : le laser reste allumé.'); } },
+
+{ groupe: 'Contours', nom: 'Compensation d\'outil', titre: 'Compensation d\'outil (G41, G2)', ex: 'G90\nG0 X… Y…\nM3 S1200\nG41 D1\nG1 X… Y… F300\nG2 …\nG40\nG1 …\nM5',
+  aide: ['G90', 'G0 X Y', 'M3 S1200', 'G41 D1', 'G1 X Y', 'G2 X Y I J', 'I J', 'F300', 'G40', 'M5'], astuce: 'La machine ajoute elle-même le rayon de l\'outil : programme les cotes de la pièce. G42 décalerait l\'outil à droite.',
+  tire: () => { const r = alea(20, 35); return { r, d: alea(4, 10, 2), x: alea(r + 20, 75), y: alea(r + 15, 60) }; },
+  dep: () => ({ z: 0 }),
+  txt: v => ['Usine l\'extérieur du disque en sens horaire (G2). Active la compensation, rejoins le bord en G1, fais le tour, annule la compensation, puis dégage l\'outil. On ne s\'occupe pas de Z ici.', { 'Centre': pt(v.x, v.y), 'Rayon de la pièce': v.r + ' mm', 'Outil': 'Ø' + v.d + ' mm, correcteur D1', 'Approche': pt(v.x + v.r + 20, v.y) }],
+  dess: v => dessine([[0, 0], [v.x + v.r + 22, v.y + v.r + v.d]], o => o.c(v.x, v.y, v.r + v.d / 2, 'fill="none" stroke="#1a7a4a" stroke-width="1.5" stroke-dasharray="5 4"') + o.c(v.x, v.y, v.r) + o.l([v.x + v.r + 20, v.y], [v.x + v.r, v.y]) + o.c(v.x + v.r + 20, v.y, v.d / 2, 'fill="#cfe9da" stroke="#1a7a4a"') + o.p(v.x, v.y) + o.t(v.x, v.y, 'Centre', 0, 20, 'middle') + o.t(v.x, v.y, 'R' + v.r, 0, -10, 'middle') + o.t(v.x + v.r + 20, v.y, 'Approche', 0, -v.d / 2 * o.e - 8, 'middle', VERT) + o.t(v.x, v.y - v.r, 'centre de l\'outil', v.r * o.e * .75 + 8, 4, 'start', VERT)),
+  sol: v => `G90\nG0 ${pt(v.x + v.r + 20, v.y)}\nM3 S1200\nG41 D1\nG1 ${pt(v.x + v.r, v.y)} F300\nG2 ${pt(v.x + v.r, v.y)} I-${v.r} J0\nG40\nG1 ${pt(v.x + v.r + 20, v.y)}\nM5`,
+  note: 'En tournant dans le sens horaire autour de la pièce, l\'extérieur est à gauche : c\'est donc G41. La compensation s\'active toujours sur un déplacement droit.',
+  juge: (p, v) => {
+    exige(p, 'G90', 'G0', 'G2'); const us = p.usinage, k = us.findIndex(m => m.g !== 1), arcs = us.filter(m => m.g !== 1), a = arcs[0], ent = us[k - 1];
+    if (arcs.some(m => eq(m.rayon, v.r + v.d / 2))) faux('tu as ajouté le rayon de l\'outil, mais la machine le fait déjà : il serait compté deux fois. Programme le rayon de la pièce.', a);
+    cercle(arcs, v.x, v.y, v.r, 2);
+    if (!a.comp) faux('la compensation n\'est pas active pendant l\'usinage : ajoute G41 D1.', a);
+    if (a.comp === 42) faux('avec G42, l\'outil passe à droite, donc à l\'intérieur de la pièce. Il faut G41.', a);
+    if (a.D !== 1) faux('indique le correcteur D1 avec G41.', a);
+    if (!ent || !ent.comp) faux('active la compensation avant le déplacement droit (G1) qui rejoint le bord.', a);
+    if (Math.hypot(ent.x0 - v.x, ent.y0 - v.y) < v.r + v.d / 2) faux('l\'approche part de trop près : l\'outil touche déjà la pièce.', ent);
+    brocheOn(us); if (p.comp) faux('il manque G40 à la fin pour annuler la compensation.'); if (p.broche) faux('il manque M5 à la fin.');
+    const s = us.slice(k + arcs.length); if (!s.length || s.some(m => m.g !== 1 || m.comp || Math.hypot(m.x - v.x, m.y - v.y) < v.r + v.d / 2)) faux('après G40, dégage l\'outil vers l\'extérieur avec un G1.', s[0]);
+  } },
+
+{ groupe: 'Perçage', nom: 'Perçage simple', titre: 'Perçage simple (G81)', ex: 'G90\nG0 X… Y…\nM3 S1200\nG81 X… Y… Z… R… F100\nG80\nM5',
+  aide: ['G90', 'G0 X Y', 'M3 S1200', 'G81 X Y Z R', 'Z', 'R', 'F100', 'G80', 'M5'],
+  tire: () => ({ x: alea(30, 140), y: alea(20, 90), z: alea(5, 20), r: alea(2, 5) }),
+  txt: v => ['Perce le trou avec un cycle G81. Le dessus de la pièce est à Z0 et l\'outil part de Z20. Broche : S1200. Avance : F100.', { 'Position': pt(v.x, v.y), 'Fond du trou': 'Z-' + v.z, 'Plan d\'approche': 'R' + v.r }],
+  dess: v => dessine([[0, 0], [150, 100]], o => o.poly([[0, 0], [150, 0], [150, 100], [0, 100]]) + trou(o, v.x, v.y)),
+  sol: v => `G90\nG0 ${pt(v.x, v.y)}\nM3 S1200\nG81 ${pt(v.x, v.y)} Z-${v.z} R${v.r} F100\nG80\nM5`, note: 'Z est négatif : le fond du trou est sous la surface de la pièce.',
+  juge: (p, v) => trous(p, [[v.x, v.y]], v) },
+
+{ groupe: 'Perçage', nom: 'Série de perçages', titre: 'Série de perçages (un seul G81)', ex: 'G90\nG0 X… Y…\nM3 S1200\nG81 X… Y… Z… R… F100\nX… Y…\n…\nG80\nM5',
+  aide: ['G90', 'G0 X Y', 'M3 S1200', 'G81 X Y Z R', 'Z', 'R', 'X Y', 'F100', 'G80', 'M5'],
+  tire: () => { const p = alea(20, 35, 5); return { x: alea(20, 40, 5), y: alea(30, 80, 10), p, z: alea(5, 20), r: alea(2, 5) }; },
+  txt: v => ['Perce les 4 trous avec un seul G81. Le dessus de la pièce est à Z0 et l\'outil part de Z20. Broche : S1200. Avance : F100.', { 'Trous en X': [0, 1, 2, 3].map(i => v.x + i * v.p).join(' · '), 'Trous en Y': v.y, 'Fond des trous': 'Z-' + v.z, 'Plan d\'approche': 'R' + v.r }],
+  dess: v => dessine([[0, 0], [165, 100]], o => o.poly([[0, 0], [165, 0], [165, 100], [0, 100]]) + [0, 1, 2, 3].map(i => trou(o, v.x + i * v.p, v.y, 'X' + (v.x + i * v.p))).join('') + o.t(165, v.y, 'Y' + v.y, 8, 4)),
+  sol: v => `G90\nG0 ${pt(v.x, v.y)}\nM3 S1200\nG81 ${pt(v.x, v.y)} Z-${v.z} R${v.r} F100\n` + [1, 2, 3].map(i => 'X' + (v.x + i * v.p)).join('\n') + '\nG80\nM5', note: 'Y ne change pas : inutile de le répéter. L\'écrire à chaque ligne est correct aussi.',
+  juge: (p, v) => { trous(p, [0, 1, 2, 3].map(i => [v.x + i * v.p, v.y]), v); if (p.codes.filter(c => c === 'G81').length > 1) faux('les trous sont bons, mais un seul G81 suffit pour toute la série.'); } },
+
+{ groupe: 'Usinage en Z', nom: 'Poche en zigzag', titre: 'Poche rectangulaire en zigzag', ex: 'G90\nG0 X0 Y0\nM3 S1200\nG1 Z… F300\nG1 X… Y…\n…\nG0 Z20\nM5',
+  aide: ['G90', 'G0 X Y Z', 'M3 S1200', 'G1 Z', 'G1 X Y', 'F300', 'M5'], astuce: 'Le contour final enlève la matière restée sur les bords.',
+  tire: () => ({ L: alea(60, 100, 10), H: alea(30, 50, 10), z: alea(2, 5) }),
+  txt: v => ['Descends en G1, balaye la poche en zigzag en commençant le long de l\'axe X, fais le contour de finition, puis remonte. Les cotes données sont celles de la trajectoire du centre de l\'outil. L\'outil part de Z20. Broche : S1200. Avance : F300.', { 'Départ': 'X0 Y0', 'Largeur': v.L + ' mm', 'Hauteur': v.H + ' mm', 'Pas entre lignes': '10 mm', 'Fond': 'Z-' + v.z }],
+  dess: v => dessine([[0, 0], [v.L, v.H]], o => { const q = lignes(v); return o.poly([[0, 0], [v.L, 0], [v.L, v.H], [0, v.H]]) + `<polyline points="${[[0, 0], ...q].map(a => o.X(a[0]) + ',' + o.Y(a[1])).join(' ')}" fill="none" stroke="#1a7a4a" stroke-width="1.5" stroke-dasharray="5 4"/>` + o.p(0, 0, VERT) + o.t(0, 0, 'Départ', 40, 18, 'start', VERT) + o.t(v.L, 0, v.L, 0, 20, 'middle') + o.t(v.L, v.H / 2, v.H); }),
+  sol: v => { const q = lignes(v), f = q[q.length - 1]; return `G90\nG0 X0 Y0\nM3 S1200\nG0 Z2\nG1 Z-${v.z} F300\n\n(zigzag)\n` + q.map(a => 'G1 ' + pt(...a)).join('\n') + '\n\n(contour de finition)\n' + tour(v, f).map(a => 'G1 ' + pt(...a)).join('\n') + '\n\nG0 Z20\nM5\nM30'; },
+  note: 'G0 Z2 rapproche l\'outil sans toucher la pièce : la descente lente G1 est ainsi plus courte.',
+  juge: (p, v) => {
+    exige(p, 'G90', 'M3', 'M5'); rapidesHautes(p); brocheOn(p.usinage);
+    const bas = p.usinage.find(m => m.z < 0); if (!bas) faux('l\'outil ne descend jamais dans la matière.');
+    const us = p.usinage.filter(m => !eq(m.x, m.x0) || !eq(m.y, m.y0)), q = lignes(v), f = q[q.length - 1], t = tour(v, f), t2 = [...t.slice(0, 3).reverse(), t[3]];
+    if (!eq(bas.x0, 0) || !eq(bas.y0, 0) || !eq(bas.x, 0) || !eq(bas.y, 0)) faux('la descente doit se faire en X0 Y0.', bas);
+    us.forEach(m => { if (!eq(m.z, -v.z) || !eq(m.z0, -v.z)) faux('la profondeur doit être Z-' + v.z + ' pendant toute la poche.', m); if (m.g !== 1) faux('la poche se fait en lignes droites (G1).', m); });
+    const suite = (att, dec, quoi) => att.forEach((a, i) => { const m = us[dec + i]; if (!m) faux('il manque ' + quoi + ' : la suite devrait aller en ' + pt(...a) + '.'); if (!eq(m.x, a[0]) || !eq(m.y, a[1])) faux('ce déplacement devrait aller en ' + pt(...a) + ' (' + quoi + ').', m); });
+    suite(q, 0, 'une partie du zigzag'); const m = us[q.length];
+    suite(m && eq(m.x, t2[0][0]) && eq(m.y, t2[0][1]) ? t2 : t, q.length, 'le contour de finition');
+    if (us.length > q.length + 4) faux('il y a un déplacement en trop après le contour.', us[q.length + 4]);
+    if (p.z <= 0) faux('remonte l\'outil au-dessus de la pièce à la fin (G0 Z20).'); if (p.broche) faux('il manque M5 à la fin.'); } },
+
+{ groupe: 'Usinage en Z', nom: 'Descente hélicoïdale', titre: 'Descente hélicoïdale (G3 avec Z)', ex: 'G90\nG0 X… Y…\nM3 S1200\nG1 Z0 F300\nG3 X… Y… I… J0 Z…\n…\nG0 Z20\nM5',
+  aide: ['G90', 'G0 X Y Z', 'M3 S1200', 'G1 Z', 'G3 X Y I J Z', 'I J', 'F300', 'M5'], astuce: 'L\'hélice entre dans la matière en douceur, sans plonger tout droit.',
+  tire: () => { const r = alea(15, 30, 5); return { r, x: alea(r + 20, 90), y: alea(r + 15, 60), n: alea(2, 4) }; },
+  txt: v => ['Pose l\'outil à la surface (Z0), puis descends en hélice jusqu\'au fond et remonte. L\'outil part de Z20. Broche : S1200. Avance : F300.', { 'Centre': pt(v.x, v.y), 'Rayon de trajectoire': v.r + ' mm', 'Départ': 'à droite, ' + pt(v.x + v.r, v.y), 'Fond': 'Z-' + 2 * v.n, 'Descente par tour': '2 mm maximum' }],
+  dess: v => dessine([[0, 0], [v.x + v.r, v.y + v.r]], o => o.c(v.x, v.y, v.r) + o.l([v.x, v.y], [v.x + v.r, v.y]) + o.p(v.x, v.y) + o.p(v.x + v.r, v.y, VERT) + o.t(v.x, v.y, 'Centre', 0, 20, 'middle') + o.t(v.x + v.r / 2, v.y, 'R' + v.r, 0, -7, 'middle') + o.t(v.x + v.r, v.y, 'Départ', 8, 4, 'start', VERT)),
+  sol: v => { const d = pt(v.x + v.r, v.y); return `G90\nG0 ${d}\nM3 S1200\nG1 Z0 F300\n` + Array.from({ length: v.n }, (_, i) => `G3 ${d} I-${v.r} J0 Z-${2 * (i + 1)}`).join('\n') + '\nG0 Z20\nM5\nM30'; },
+  note: 'Pour obtenir un fond bien plat, on ajoute souvent un dernier tour au même Z.',
+  juge: (p, v) => {
+    exige(p, 'G90', 'G3', 'M3', 'M5'); rapidesHautes(p); const us = p.usinage, arcs = us.filter(m => m.g !== 1); brocheOn(us);
+    us.forEach(m => { if (m.g === 1 && m.z < -0.001) faux('l\'outil plonge tout droit dans la matière : la descente doit se faire pendant les tours G3.', m); });
+    if (!arcs.length) faux('il manque les tours en G3.'); if (!eq(arcs[0].z0, 0)) faux('commence l\'hélice à la surface : G1 Z0 avant le premier G3.', arcs[0]);
+    arcs.forEach(m => {
+      if (m.g !== 3) faux('le sens demandé est G3.', m); if (!m.tours) faux('fais des tours complets, en revenant au point de départ.', m);
+      if (!eq(m.cx, v.x) || !eq(m.cy, v.y) || !eq(m.rayon, v.r)) faux('le tour n\'a pas le bon centre ou le bon rayon : vérifie le départ, I et J.', m);
+      if ((m.z0 - m.z) / m.tours > 2.01) faux('la descente dépasse 2 mm sur ce tour.', m); });
+    const f = arcs[arcs.length - 1]; if (!eq(f.z, -2 * v.n)) faux('l\'hélice s\'arrête à Z' + +f.z.toFixed(2) + ' au lieu de Z-' + 2 * v.n + '.', f);
+    if (p.z <= 0) faux('remonte l\'outil au-dessus de la pièce à la fin (G0 Z20).'); if (p.broche) faux('il manque M5 à la fin.'); } },
+];
+
+function arrive(p, x, y) { if (!eq(p.x, x) || !eq(p.y, y)) faux('l\'outil arrive en ' + pt(+p.x.toFixed(3), +p.y.toFixed(3)) + ' au lieu de ' + pt(x, y) + '.', p.moves[p.moves.length - 1]); }
+function trou(o, x, y, s) { return `<circle cx="${o.X(x)}" cy="${o.Y(y)}" r="7" fill="#fff" stroke="${ROUGE}" stroke-width="2"/>` + o.t(x, y, s || pt(x, y), 0, -14, 'middle', ROUGE); }
+function trous(p, att, v) {
+  exige(p, 'G90', 'G81', 'G80', 'M3', 'M5'); rapidesHautes(p); const t = p.moves.filter(m => m.g === 81);
+  if (p.usinage.length) faux('le cycle G81 fait la descente tout seul : pas besoin de G1.', p.usinage[0]);
+  t.forEach(m => { if (!m.broche) faux('il manque M3 avant le perçage : la broche est arrêtée.', m); if (!eq(m.z, -v.z)) faux('le fond du trou doit être à Z-' + v.z + '.', m); if (!eq(m.r, v.r)) faux('le plan d\'approche doit être R' + v.r + '.', m); if (!att.some(a => eq(a[0], m.x) && eq(a[1], m.y))) faux('aucun trou n\'est prévu en ' + pt(m.x, m.y) + '.', m); });
+  att.forEach(a => { const n = t.filter(m => eq(a[0], m.x) && eq(a[1], m.y)).length; if (!n) faux('il manque le trou en ' + pt(...a) + '.'); if (n > 1) faux('le trou en ' + pt(...a) + ' est percé deux fois.'); });
+  if (p.broche) faux('il manque M5 à la fin.');
+}
+function lignes(v) { const q = []; for (let y = 0, d = 1; y <= v.H; y += 10, d = -d) { if (y) q.push([d > 0 ? 0 : v.L, y]); q.push([d > 0 ? v.L : 0, y]); } return q; }
+function tour(v, f) { const o = v.L - f[0]; return [[o, v.H], [o, 0], [f[0], 0], [f[0], v.H]]; }
+
+/* ── Interface ───────────────────────────────────────────────────────────────────────────────── */
+let courant = 0, faits = [];
+const etat = EXOS.map(() => ({ v: null, code: '' })), CLE = 'np-gcode';
+try { faits = JSON.parse(localStorage.getItem(CLE)) || []; } catch (e) {}
+
+function menu() {
+  let h = '', s = '', gr = '';
+  EXOS.forEach((e, i) => {
+    if (e.groupe !== gr) { h += `<h3>${e.groupe}</h3>`; s += (gr && '</optgroup>') + `<optgroup label="${e.groupe}">`; gr = e.groupe; }
+    const f = faits.includes(i);
+    h += `<button type="button" data-i="${i}" class="${f ? 'fait' : ''}" ${i === courant ? 'aria-current="true"' : ''}><span class="puce">${f ? '✓' : i + 1}</span>${e.nom}</button>`;
+    s += `<option value="${i}" ${i === courant ? 'selected' : ''}>${f ? '✓ ' : ''}${i + 1}. ${e.nom}</option>`;
+  });
+  $('menu').innerHTML = h + `<div class="score">${faits.length} / ${EXOS.length} réussis</div>`;
+  $('choix').innerHTML = s + '</optgroup>';
+}
+function affiche(i, neuf) {
+  etat[courant].code = $('prog').value;
+  courant = i; const e = EXOS[i], st = etat[i];
+  if (neuf || !st.v) { st.v = e.tire(); st.code = ''; }
+  const [t, d] = e.txt(st.v);
+  $('titre').textContent = 'Exercice ' + (i + 1) + ' – ' + e.titre;
+  $('consigne').innerHTML = '<p>' + t + '</p>';
+  $('donnees').innerHTML = Object.entries(d).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('rappel').innerHTML = '<h3>Aide : commandes à utiliser</h3><ul>' + e.aide.map(c => `<li><b>${AIDE[c][0]}</b> : ${AIDE[c][1]}</li>`).join('') + '</ul>' + (e.astuce ? `<p>💡 ${e.astuce}</p>` : '');
+  $('prog').value = st.code; $('prog').placeholder = 'Exemple :\n' + e.ex;
+  $('reponse').hidden = true; $('suivant').hidden = i === EXOS.length - 1;
+  e.dess(st.v); menu();
+}
+function verifie() {
+  const e = EXOS[courant], v = etat[courant].v, src = $('prog').value, z = $('verdict');
+  let ok = false, msg;
+  if (!src.trim()) msg = 'Écris ton programme avant de vérifier.';
+  else try { e.juge(lire(src, e.dep ? e.dep(v) : {}), v); ok = true; msg = 'Bravo, le programme est correct !'; }
+  catch (x) { if (!(x instanceof Erreur)) throw x; msg = (x.ligne ? 'Ligne ' + x.ligne + ' : ' : '') + x.message; if (!x.ligne) msg = msg[0].toUpperCase() + msg.slice(1); }
+  z.className = 'verdict ' + (ok ? 'ok' : 'ko'); z.textContent = (ok ? '✅ ' : '❌ ') + msg;
+  document.querySelector('.corr').hidden = !src.trim();
+  $('solution').textContent = e.sol(v); $('note').textContent = e.note;
+  $('reponse').hidden = false;
+  if (ok && !faits.includes(courant)) { faits.push(courant); try { localStorage.setItem(CLE, JSON.stringify(faits)); } catch (x) {} menu(); }
+}
+$('menu').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { const i = +b.dataset.i; affiche(i); $('menu').querySelector(`[data-i="${i}"]`).focus(); } });
+$('choix').addEventListener('change', ev => affiche(+ev.target.value));
+$('verifier').addEventListener('click', verifie);
+$('nouveau').addEventListener('click', () => affiche(courant, true));
+$('suivant').addEventListener('click', () => affiche(courant + 1));
+affiche(0);
+if (location.protocol === 'file:') window.npTest = { EXOS, lire, Erreur };
+})();
+</script>
+<script>
+// Informe la page parente (WordPress) de la hauteur réelle du contenu
+function sendHeight() {
+  let o = '*'; try { o = new URL(document.referrer).origin; } catch (e) {}
+  window.parent.postMessage({ npCalcHeight: document.body.scrollHeight }, o);
+}
+if (window.ResizeObserver) new ResizeObserver(sendHeight).observe(document.body);
+window.addEventListener('load', sendHeight);
+</script>
+</body>
+</html>
