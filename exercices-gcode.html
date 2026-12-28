@@ -83,7 +83,7 @@ footer { text-align: center; font-size: .8rem; color: var(--text2); }
     <div class="header-icon" aria-hidden="true">G01</div>
     <div>
       <div class="h1">Exercices G-code</div>
-      <p class="subtitle">11 exercices corrigés, du premier déplacement à la descente hélicoïdale</p>
+      <p class="subtitle">15 exercices corrigés, du premier déplacement au programme complet</p>
     </div>
   </header>
   <div class="page">
@@ -131,8 +131,8 @@ class Erreur extends Error { constructor(ligne, msg) { super(msg); this.ligne = 
 
 function lire(texte, dep) {
   let x = dep.x || 0, y = dep.y || 0, z = dep.z === undefined ? 20 : dep.z;
-  let g = null, rel = false, modeDit = false, comp = 0, D = null, broche = false, S = 0, F = 0, cyc = {}, fin = false;
-  const moves = [], codes = [];
+  let g = null, rel = false, modeDit = !!dep.mode, comp = 0, D = null, broche = !!dep.broche, S = 0, T = null, outil = null, H = 0, arrosage = !!dep.arrosage, haut = false, parc = false, M30 = false, F = 0, cyc = {}, fin = false;
+  const moves = [], codes = [], ev = [];
   texte.toUpperCase().split('\n').forEach((brut, k) => {
     const n = k + 1, l = brut.replace(/\([^)]*\)/g, '').replace(/;.*/, '').replace(/%/g, '').trim();
     if (!l || fin) return;
@@ -147,6 +147,16 @@ function lire(texte, dep) {
     if ('F' in w) F = w.F;
     if ('S' in w) S = w.S;
     if ('D' in w) D = w.D;
+    if ('T' in w) { T = w.T; ev.push({ c: 'T' + T, n }); }
+    gs.forEach(c => ev.push({ c: 'G' + c, n })); ms.forEach(c => ev.push({ c: 'M' + c, n }));
+    if (ms.includes(6)) {
+      if (T === null) throw new Erreur(n, 'M6 a besoin du numéro d\'outil, par exemple T1 M6.');
+      if (broche) throw new Erreur(n, 'arrête la broche (M5) avant de changer d\'outil.');
+      if (outil !== null && !haut) throw new Erreur(n, 'remonte tout en haut (G53 G0 Z0) avant de changer d\'outil.');
+      outil = T; H = 0;
+    }
+    if (gs.includes(43)) { if (!('H' in w)) throw new Erreur(n, 'G43 a besoin du numéro de correcteur H, par exemple G43 H1.'); H = w.H; }
+    if (gs.includes(49)) H = 0;
     gs.forEach(c => {
       codes.push('G' + c);
       if ([0, 1, 2, 3].includes(c)) g = c;
@@ -155,15 +165,30 @@ function lire(texte, dep) {
       else if (c === 90 || c === 91) { rel = c === 91; modeDit = true; }
       else if (c === 40) comp = 0;
       else if (c === 41 || c === 42) comp = c;
-      else if (![17, 21, 49, 54, 64, 94, 98, 99].includes(c)) throw new Erreur(n, 'G' + c + ' n\'est pas utilisé dans ces exercices.');
+      else if (![17, 21, 28, 43, 49, 53, 54, 55, 56, 57, 58, 59, 64, 94, 98, 99].includes(c)) throw new Erreur(n, 'G' + c + ' n\'est pas utilisé dans ces exercices.');
     });
-    ms.forEach(c => { codes.push('M' + c); if (c === 3 || c === 4) broche = true; if (c === 5) broche = false; });
+    ms.forEach(c => { codes.push('M' + c); if (c === 3 || c === 4) broche = true; if (c === 5) broche = false; if (c === 7 || c === 8) arrosage = true; if (c === 9) arrosage = false; });
     const bouge = 'X' in w || 'Y' in w || 'Z' in w, arc = (g === 2 || g === 3) && ('I' in w || 'J' in w || 'R' in w);
-    if (bouge || arc) {
+    const machine = gs.includes(53) || gs.includes(28);
+    if (machine) {
+      // Retour en coordonnées machine : Z0 = tout en haut
+      const g28 = gs.includes(28), nom = g28 ? 'G28' : 'G53';
+      if (g28 && !rel && bouge) throw new Erreur(n, 'en absolu, G28 passe d\'abord par ce point de la pièce : risque de collision. Écris G91 G28.');
+      if (!g28 && rel) throw new Erreur(n, 'G53 s\'utilise en absolu : repasse en G90.');
+      if (!g28 && g !== 0) throw new Erreur(n, 'G53 s\'utilise avec G0 pour ce retour : G53 G0 Z0.');
+      if (!bouge) throw new Erreur(n, 'indique les axes à ramener, par exemple Z0.');
+      if (['X', 'Y', 'Z'].some(a => a in w && w[a] !== 0)) throw new Erreur(n, 'pour revenir à l\'origine machine, écris ' + nom + ' avec X0, Y0 ou Z0.');
+      const xy = 'X' in w || 'Y' in w;
+      if (xy && !haut) throw new Erreur(n, 'remonte d\'abord Z tout seul (' + (g28 ? 'G91 G28 Z0' : 'G53 G0 Z0') + '), sinon l\'outil peut heurter une bride.');
+      if ('Z' in w) { haut = true; z = 200; }
+      if (xy) { parc = 'X' in w && 'Y' in w; x = y = -200; }
+    } else if (bouge || arc) {
+      if (outil !== null && ('Z' in w || g === 81) && H !== outil) throw new Erreur(n, H ? 'le correcteur H' + H + ' ne correspond pas à l\'outil T' + outil + '.' : 'la longueur de l\'outil n\'est pas prise en compte : ajoute G43 H' + outil + ' avant de descendre.');
+      parc = false; if ('Z' in w) haut = false;
       if (g === null) throw new Erreur(n, 'il manque le type de déplacement (G0, G1…).');
       if (!modeDit) throw new Erreur(n, 'indique d\'abord G90 (absolu) ou G91 (relatif).');
       if (g !== 0 && !(F > 0)) throw new Erreur(n, 'il manque la vitesse d\'avance, par exemple F300.');
-      const m = { g, ligne: n, x0: x, y0: y, z0: z, rel, comp, D, broche, S };
+      const m = { g, ligne: n, x0: x, y0: y, z0: z, rel, comp, D, broche, S, F, outil, arrosage };
       if ('X' in w) x = rel ? x + w.X : w.X;
       if ('Y' in w) y = rel ? y + w.Y : w.Y;
       if (g === 81) {
@@ -191,9 +216,9 @@ function lire(texte, dep) {
       }
       moves.push(m);
     }
-    if (ms.includes(2) || ms.includes(30)) fin = true;
+    if (ms.includes(2) || ms.includes(30)) { fin = true; M30 = ms.includes(30); }
   });
-  return { moves, codes, a: c => codes.includes(c), x, y, z, comp, broche, usinage: moves.filter(m => m.g === 1 || m.g === 2 || m.g === 3) };
+  return { ev, H, S, outil, arrosage, haut, parc, M30, moves, codes, a: c => codes.includes(c), x, y, z, comp, broche, usinage: moves.filter(m => m.g === 1 || m.g === 2 || m.g === 3) };
 }
 
 /* ── Aides de correction ─────────────────────────────────────────────────────────────────────── */
@@ -271,6 +296,23 @@ const AIDE = {
   'F100': ['F100', 'vitesse de perçage (mm/min)'],
   'M3 S1200': ['M3 S1200', 'démarre la broche à 1200 tr/min'],
   'M5': ['M5', 'arrête la broche'],
+  'G21': ['G21', 'cotes en millimètres'],
+  'G17': ['G17', 'arcs dans le plan XY'],
+  'G40x': ['G40', 'annule la compensation de rayon'],
+  'G49': ['G49', 'annule la compensation de longueur'],
+  'G80x': ['G80', 'annule un cycle de perçage resté actif'],
+  'G5x': ['G54 à G59', 'origines pièce n° 1 à 6, réglées sur la machine'],
+  'G54': ['G54', 'origine pièce n° 1'],
+  'T M6': ['T… M6', 'T choisit l\'outil, M6 fait le changement'],
+  'S M3': ['S… M3', 'vitesse en tr/min et démarrage de la broche'],
+  'G43 H Z': ['G43 H… Z…', 'descend en tenant compte de la longueur de l\'outil (H = même numéro que T)'],
+  'M8': ['M8', 'ouvre l\'arrosage'],
+  'M9': ['M9', 'coupe l\'arrosage'],
+  'G0 Z': ['G0 Z…', 'remonte l\'outil au-dessus de la pièce'],
+  'G53 Z': ['G53 G0 Z0', 'remonte tout en haut, en coordonnées machine'],
+  'G53 XY': ['G53 G0 X0 Y0', 'ramène X et Y à l\'origine machine'],
+  'G81 F': ['G81 X… Y… Z… R… F…', 'cycle de perçage'],
+  'M30o': ['M30', 'fin du programme, retour à la première ligne'],
   'M30': ['M30', 'fin du programme, à mettre en dernière ligne (conseillé)'],
   'M3 S1000L': ['M3 S1000', 'allume le laser, S règle la puissance'],
   'M5L': ['M5', 'éteint le laser'],
@@ -430,6 +472,82 @@ const EXOS = [
       if ((m.z0 - m.z) / m.tours > 2.01) faux('la descente dépasse 2 mm sur ce tour.', m); });
     const f = arcs[arcs.length - 1]; if (!eq(f.z, -2 * v.n)) faux('l\'hélice s\'arrête à Z' + +f.z.toFixed(2) + ' au lieu de Z-' + 2 * v.n + '.', f);
     if (p.z <= 0) faux('remonte l\'outil au-dessus de la pièce à la fin (G0 Z20).'); if (p.broche) faux('il manque M5 à la fin.'); } },
+{ groupe: 'Programme complet', nom: 'En-tête', titre: 'L\'en-tête du programme', ex: 'G21 G17 G90\nG40 …\nG5…',
+  aide: ['G21', 'G17', 'G90', 'G40x', 'G49', 'G80x', 'G5x'], astuce: 'Plusieurs G peuvent s\'écrire sur la même ligne s\'ils ne se contredisent pas.',
+  plus: `<h3>C'est quoi un post-processeur ?</h3>
+    <p>Les exercices précédents montraient surtout la <strong>trajectoire</strong>. Pour tourner sur une machine, il faut l'entourer d'autres commandes : réglages de départ, choix de l'outil, broche, arrosage, retour en sécurité.</p>
+    <p>En FAO, c'est le <strong>post-processeur</strong> qui ajoute ces lignes et traduit la trajectoire dans la syntaxe de <strong>ta</strong> machine. Savoir les lire permet de vérifier un programme avant de lancer le cycle.</p>`,
+  tire: () => ({ n: alea(1, 3) }),
+  txt: v => ['La machine garde en mémoire les réglages du programme précédent. Écris l\'en-tête qui remet tout à zéro : millimètres, plan XY, absolu, puis annule les compensations (rayon et longueur) et les cycles. Termine par l\'origine pièce. Aucun déplacement.', { 'Origine pièce': 'n° ' + v.n }],
+  dess: () => anatomie(0),
+  sol: v => `G21 G17 G90\nG40 G49 G80\nG${53 + v.n}`, note: 'L\'ordre de ces lignes n\'est pas important. Sans elles, un G91 ou un G41 oublié la veille peut envoyer l\'outil au mauvais endroit.',
+  juge: (p, v) => {
+    if (p.moves.length) faux('l\'en-tête ne contient aucun déplacement.', p.moves[0]);
+    [['G21', 'cotes en millimètres'], ['G17', 'plan XY'], ['G90', 'mode absolu'], ['G40', 'annuler la compensation de rayon'], ['G49', 'annuler la compensation de longueur'], ['G80', 'annuler les cycles']].forEach(([c, t]) => { if (!p.a(c)) faux('il manque ' + c + ' (' + t + ').'); });
+    if (p.a('G91')) faux('G91 remet la machine en relatif : garde seulement G90.');
+    const o = p.codes.filter(c => /^G5[4-9]$/.test(c)); if (!o.length) faux('il manque l\'origine pièce (G54 à G59).'); if (o.some(c => c !== 'G' + (53 + v.n))) faux('l\'origine n° ' + v.n + ' s\'appelle G' + (53 + v.n) + ', pas ' + o.find(c => c !== 'G' + (53 + v.n)) + '.'); } },
+
+{ groupe: 'Programme complet', nom: 'Appel d\'outil', titre: 'Appeler un outil et approcher (M6, G43)', ex: 'T… M6\nS… M3\nG0 X… Y…\nG43 H… Z…\nM8',
+  aide: ['T M6', 'S M3', 'G0 X Y', 'G43 H Z', 'M8'], astuce: 'Toujours X et Y d\'abord, en haut, puis la descente en Z.',
+  plus: `<h3>Pourquoi G43 ?</h3>
+    <p>Chaque outil a une <strong>longueur différente</strong>. Si la machine l'ignore, un outil plus long de 30 mm descend 30 mm trop bas et plante dans la pièce.</p>
+    <p>On mesure donc chaque outil une fois, et sa longueur est rangée dans la table d'outils. <strong>G43 H2</strong> veut dire : « tiens compte de la longueur de l'outil n° 2 ».</p>
+    <p>À ne pas confondre avec G41/G42, qui compensent le <strong>rayon</strong>.</p>`,
+  tire: () => ({ t: alea(1, 8), s: alea(2000, 9000, 500), x: alea(10, 90, 5), y: alea(10, 60, 5), z: alea(10, 30, 5) }),
+  dep: () => ({ z: 100, mode: 1 }),
+  txt: v => ['L\'en-tête est déjà écrit (G90, G54…) et la broche est arrêtée en haut. Charge l\'outil, démarre la broche, place-toi au-dessus du point, descends à la hauteur d\'approche avec la bonne longueur d\'outil, puis ouvre l\'arrosage.', { 'Outil': 'n° ' + v.t, 'Broche': v.s + ' tr/min', 'Position': pt(v.x, v.y), 'Hauteur d\'approche': 'Z' + v.z }],
+  dess: () => anatomie(1),
+  sol: v => `T${v.t} M6\nS${v.s} M3\nG0 ${pt(v.x, v.y)}\nG43 H${v.t} Z${v.z}\nM8`, note: 'G43 est écrit sans G0 : le G0 de la ligne précédente reste actif.',
+  juge: (p, v) => {
+    exige(p, 'M6'); if (p.outil !== v.t) faux('l\'exercice demande l\'outil T' + v.t + '.');
+    if (p.usinage.length) faux('il n\'y a pas encore d\'usinage : reste en G0.', p.usinage[0]); if (p.moves.some(m => m.rel)) faux('reste en absolu (G90).');
+    p.moves.forEach(m => { if (!m.outil) faux('charge d\'abord l\'outil avec T' + v.t + ' M6.', m); if (m.z < 99 && (!eq(m.x0, v.x) || !eq(m.y0, v.y))) faux('place-toi d\'abord en ' + pt(v.x, v.y) + ', tout en haut, et descends ensuite.', m); });
+    if (!p.broche) faux('la broche n\'est pas démarrée : il manque M3.'); if (p.S !== v.s) faux('la vitesse de broche doit être S' + v.s + '.');
+    arrive(p, v.x, v.y); if (p.H !== v.t) faux('il manque G43 H' + v.t + ' pour prendre en compte la longueur de l\'outil.'); if (!eq(p.z, v.z)) faux('la hauteur d\'approche doit être Z' + v.z + '.');
+    if (!p.arrosage) faux('il manque M8 pour ouvrir l\'arrosage.'); } },
+
+{ groupe: 'Programme complet', nom: 'Fin de programme', titre: 'Terminer proprement (M9, M5, G53, M30)', ex: 'G0 Z…\nM9\nM5\nG53 G0 Z0\n…\nM30',
+  aide: ['G0 Z', 'M9', 'M5', 'G53 Z', 'G53 XY', 'M30o'], astuce: 'Z toujours en premier : on sort de la pièce avant de se déplacer en X et Y.',
+  plus: `<h3>G53 ou G28 ?</h3>
+    <p><strong>G53</strong> utilise les coordonnées de la <strong>machine</strong>, pour une seule ligne. Sur beaucoup de machines, Z0 y est tout en haut.</p>
+    <p>D'autres post-processeurs écrivent <strong>G91 G28 Z0</strong> : le résultat est le même. Attention, <strong>G90 G28 Z0</strong> passe d'abord par le Z0 de la <strong>pièce</strong>, d'où un risque de collision.</p>
+    <p>Certains envoient ensuite la table vers l'avant plutôt qu'en X0 Y0, pour décharger la pièce facilement.</p>`,
+  tire: () => ({ x: alea(20, 90, 5), y: alea(20, 60, 5), z: alea(2, 8), h: alea(10, 50, 10) }),
+  dep: v => ({ x: v.x, y: v.y, z: -v.z, mode: 1, broche: 1, arrosage: 1 }),
+  txt: v => ['L\'usinage vient de finir : l\'outil est encore dans la matière, la broche tourne et l\'arrosage coule. Dégage l\'outil, coupe l\'arrosage et la broche, remonte tout en haut, ramène X et Y à l\'origine machine, puis termine le programme.', { 'Position actuelle': pt(v.x, v.y) + ' Z-' + v.z, 'Dégagement': 'Z' + v.h }],
+  dess: () => anatomie(3),
+  sol: v => `G0 Z${v.h}\nM9\nM5\nG53 G0 Z0\nG53 G0 X0 Y0\nM30`, note: 'G91 G28 Z0 puis G28 X0 Y0 est aussi accepté.',
+  juge: (p, v) => {
+    const m = p.moves[0]; if (m && (!eq(m.x, v.x) || !eq(m.y, v.y))) faux('l\'outil est encore dans la matière : remonte d\'abord en Z, sans bouger X ni Y.', m);
+    if (m && (m.g !== 0 || !eq(m.z, v.h))) faux('dégage l\'outil avec G0 Z' + v.h + '.', m); if (!m) faux('dégage d\'abord l\'outil avec G0 Z' + v.h + '.');
+    const tot = p.ev.find(e => (e.c === 'M5')), mo = p.moves[0].ligne; if (tot && tot.n < mo) throw new Erreur(tot.n, 'la broche s\'arrête alors que l\'outil est encore dans la matière : dégage-le avant.');
+    finOk(p); } },
+
+{ groupe: 'Programme complet', nom: 'Programme entier', titre: 'Un programme entier avec deux outils', ex: 'G21 G17 G90\nG40 G49 G80\nG54\n\nT1 M6\n…\nG53 G0 Z0\n\nT2 M6\n…\nM30',
+  aide: ['G21', 'G17', 'G90', 'G40x', 'G49', 'G80x', 'G54', 'T M6', 'S M3', 'G0 X Y', 'G43 H Z', 'M8', 'G81 F', 'X Y', 'G80', 'M9', 'M5', 'G53 Z', 'G53 XY', 'M30o'],
+  tire: () => ({ x1: alea(15, 40, 5), y1: alea(20, 80, 5), x2: alea(80, 130, 5), y2: alea(20, 80, 5), z: alea(10, 20), s1: alea(2500, 3500, 500), s2: alea(1000, 2000, 500) }),
+  dep: () => ({ z: 100 }),
+  txt: v => ['Écris le programme complet, de l\'en-tête à M30 : pointe les 2 trous avec l\'outil 1, puis perce-les avec l\'outil 2. Arrosage pendant les perçages. Avant chaque changement d\'outil : arrosage et broche coupés, Z tout en haut.', { 'Origine pièce': 'G54', 'Trous': pt(v.x1, v.y1) + ' et ' + pt(v.x2, v.y2), 'T1, pointage': `S${v.s1}, Z-2, F100`, 'T2, perçage': `S${v.s2}, Z-${v.z}, F100`, 'Approche': 'Z20, plan R3' }],
+  dess: v => dessine([[0, 0], [150, 100]], o => o.poly([[0, 0], [150, 0], [150, 100], [0, 100]]) + trou(o, v.x1, v.y1) + trou(o, v.x2, v.y2)),
+  plus: `<h3>La structure à retenir</h3>
+    <p><strong>1. En-tête</strong> : remettre la machine dans un état connu.<br><strong>2. Pour chaque outil</strong> : changement, broche, approche en X Y, G43 en Z, arrosage, usinage, arrêt, retour en haut.<br><strong>3. Fin</strong> : tout couper, dégager, M30.</p>
+    <p>Le bloc du deuxième outil a exactement la même forme que le premier : c'est ce que répète un post-processeur, outil après outil.</p>`,
+  sol: v => { const b = (t, s, z) => `T${t} M6\nS${s} M3\nG0 ${pt(v.x1, v.y1)}\nG43 H${t} Z20\nM8\nG81 ${pt(v.x1, v.y1)} Z-${z} R3 F100\n${pt(v.x2, v.y2)}\nG80\nM9\nM5\nG53 G0 Z0\n`; return `G21 G17 G90\nG40 G49 G80\nG54\n\n` + b(1, v.s1, 2) + '\n' + b(2, v.s2, v.z) + 'G53 G0 X0 Y0\nM30'; },
+  note: 'Tu sais maintenant lire la structure d\'un programme sorti d\'une FAO. Avant de lancer le tien : simulation, puis passage à vide au-dessus de la pièce.',
+  juge: (p, v) => {
+    const ch = p.ev.filter(e => e.c === 'M6'); if (!ch.length) faux('il manque le changement d\'outil (T1 M6).');
+    ['G21', 'G17', 'G90', 'G40', 'G49', 'G80', 'G54'].forEach(c => { if (!p.ev.some(e => e.c === c && e.n < ch[0].n)) faux('il manque ' + c + ' dans l\'en-tête, avant le premier outil.'); });
+    if (p.usinage.length) faux('le cycle G81 fait la descente tout seul : pas besoin de G1.', p.usinage[0]); rapidesHautes(p);
+    const per = p.moves.filter(m => m.g === 81), att = [[v.x1, v.y1], [v.x2, v.y2]];
+    p.moves.forEach(m => { if (!m.outil) faux('charge un outil avant ce déplacement.', m); if (m.rel) faux('reste en absolu (G90).', m); });
+    [[1, v.s1, 2], [2, v.s2, v.z]].forEach(([t, S, z]) => {
+      const q = per.filter(m => m.outil === t); if (!q.length) faux('il manque les perçages avec l\'outil T' + t + '.');
+      q.forEach(m => { if (!m.broche) faux('la broche est arrêtée pendant le perçage : il manque M3.', m); if (m.S !== S) faux('la vitesse de l\'outil T' + t + ' doit être S' + S + '.', m); if (m.F !== 100) faux('l\'avance demandée est F100.', m); if (!m.arrosage) faux('il manque l\'arrosage (M8) pendant le perçage.', m); if (!eq(m.z, -z)) faux('avec T' + t + ', la profondeur doit être Z-' + z + '.', m); if (!eq(m.r, 3)) faux('le plan d\'approche doit être R3.', m); if (!att.some(a => eq(a[0], m.x) && eq(a[1], m.y))) faux('aucun trou n\'est prévu en ' + pt(m.x, m.y) + '.', m); });
+      att.forEach(a => { const n = q.filter(m => eq(a[0], m.x) && eq(a[1], m.y)).length; if (n !== 1) faux(n ? 'le trou en ' + pt(...a) + ' est fait deux fois avec T' + t + '.' : 'avec T' + t + ', il manque le trou en ' + pt(...a) + '.'); }); });
+    const x = per.find(m => m.outil !== 1 && m.outil !== 2); if (x) faux('seuls les outils T1 et T2 sont demandés.', x);
+    if (per.findIndex(m => m.outil === 2) < per.filter(m => m.outil === 1).length) faux('pointe tous les trous avec T1 avant de percer avec T2.', per.find(m => m.outil === 2));
+    ch.slice(1).forEach(c => { const b = p.ev.filter(e => e.n < c.n && /^M[789]$/.test(e.c)).pop(); if (b && b.c !== 'M9') throw new Erreur(c.n, 'coupe l\'arrosage (M9) avant de changer d\'outil.'); });
+    finOk(p); } },
 ];
 
 function arrive(p, x, y) { if (!eq(p.x, x) || !eq(p.y, y)) faux('l\'outil arrive en ' + pt(+p.x.toFixed(3), +p.y.toFixed(3)) + ' au lieu de ' + pt(x, y) + '.', p.moves[p.moves.length - 1]); }
@@ -440,6 +558,20 @@ function trous(p, att, v) {
   t.forEach(m => { if (!m.broche) faux('il manque M3 avant le perçage : la broche est arrêtée.', m); if (!eq(m.z, -v.z)) faux('le fond du trou doit être à Z-' + v.z + '.', m); if (!eq(m.r, v.r)) faux('le plan d\'approche doit être R' + v.r + '.', m); if (!att.some(a => eq(a[0], m.x) && eq(a[1], m.y))) faux('aucun trou n\'est prévu en ' + pt(m.x, m.y) + '.', m); });
   att.forEach(a => { const n = t.filter(m => eq(a[0], m.x) && eq(a[1], m.y)).length; if (!n) faux('il manque le trou en ' + pt(...a) + '.'); if (n > 1) faux('le trou en ' + pt(...a) + ' est percé deux fois.'); });
   if (p.broche) faux('il manque M5 à la fin.');
+}
+function finOk(p) {
+  if (p.arrosage) faux('il manque M9 : l\'arrosage coule encore.');
+  if (p.broche) faux('il manque M5 : la broche tourne encore.');
+  if (!p.haut) faux('il manque la remontée tout en haut (G53 G0 Z0).');
+  if (!p.parc) faux('il manque le retour en X et Y (G53 G0 X0 Y0).');
+  if (!p.M30) faux('il manque M30 pour terminer le programme.');
+}
+// Schéma de la structure d'un programme, partie k mise en avant
+function anatomie(k) {
+  $('dessin').innerHTML = [['En-tête', 'mm, absolu, annulations, origine'], ['Appel d\'outil', 'T, broche, G43, arrosage'], ['Usinage', 'la trajectoire : G1, G2, G3, G81…'], ['Fin', 'tout couper, dégager, M30']].map(([a, b], i) => {
+    const y = 18 + i * 68, on = i === k;
+    return `<rect x="50" y="${y}" width="340" height="52" rx="8" fill="${on ? '#003d92' : '#fff'}" stroke="${on ? '#003d92' : '#C3CDDA'}" stroke-width="1.5"/><text x="70" y="${y + 22}" style="font-size:15px;font-weight:700;fill:${on ? '#fff' : '#1A202C'}">${i + 1}. ${a}</text><text x="70" y="${y + 41}" style="font-size:13px;fill:${on ? '#E6EEF8' : '#4A5568'}">${b}</text>` + (i < 3 ? `<path d="M220 ${y + 53}v13m-4 -4l4 4l4 -4" stroke="#718096" fill="none" stroke-width="1.5"/>` : '');
+  }).join('');
 }
 function lignes(v) { const q = []; for (let y = 0, d = 1; y <= v.H; y += 10, d = -d) { if (y) q.push([d > 0 ? 0 : v.L, y]); q.push([d > 0 ? v.L : 0, y]); } return q; }
 function tour(v, f) { const o = v.L - f[0]; return [[o, v.H], [o, 0], [f[0], 0], [f[0], v.H]]; }
